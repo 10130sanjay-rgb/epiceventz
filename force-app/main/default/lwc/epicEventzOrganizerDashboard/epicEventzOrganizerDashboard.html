@@ -1,0 +1,1090 @@
+<template>
+    <template if:true={showTicketManagement}>
+        <section class="manage-tickets-view">
+            <header class="manage-tickets-heading">
+                <span class="manage-tickets-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M4 5.5h16v3a2.5 2.5 0 0 0 0 5v3H4v-3a2.5 2.5 0 0 0 0-5v-3Z"></path>
+                        <path d="M14.5 7.5v1.5m0 2v1.5m0 2v1.5"></path>
+                    </svg>
+                </span>
+                <div>
+                    <h1>Manage Tickets</h1>
+                    <p>Track and manage ticket inventory</p>
+                </div>
+            </header>
+
+            <section class="manage-tickets-card ticket-inventory-table-card" aria-label="Ticket inventory">
+                <div class="manage-tickets-toolbar">
+                    <lightning-input
+                        class="ticket-search"
+                        type="search"
+                        variant="label-hidden"
+                        label="Search tickets"
+                        placeholder="Search tickets..."
+                        value={ticketTypeSearchTerm}
+                        onchange={handleTicketSearchChange}>
+                    </lightning-input>
+                    <lightning-combobox
+                        class="ticket-filter"
+                        variant="label-hidden"
+                        label="Event"
+                        value={ticketEventFilter}
+                        options={ticketEventOptions}
+                        onchange={handleTicketEventFilterChange}>
+                    </lightning-combobox>
+                    <lightning-combobox
+                        class="ticket-filter"
+                        variant="label-hidden"
+                        label="Ticket status"
+                        value={ticketStatusFilter}
+                        options={ticketStatusOptions}
+                        onchange={handleTicketStatusFilterChange}>
+                    </lightning-combobox>
+                    <button class="primary-button add-ticket-type-button" type="button" onclick={openNewTicketTypeModal}>
+                        <lightning-icon icon-name="utility:add" size="x-small" alternative-text=""></lightning-icon>
+                        Add Ticket Type
+                    </button>
+                </div>
+                <template if:true={ticketTypesError}>
+                    <div class="error-message" role="alert">{ticketTypesError}</div>
+                </template>
+                <template if:true={ticketTypesLoading}>
+                    <div class="loading-panel"><lightning-spinner alternative-text="Loading ticket inventory"></lightning-spinner></div>
+                </template>
+                <template if:false={ticketTypesLoading}>
+                    <template if:true={ticketTypeCount}>
+                        <div class="table-wrap manage-tickets-table-wrap">
+                            <table class="management-tickets-table">
+                                <thead>
+                                    <tr>
+                                        <th>Event</th>
+                                        <th>Ticket Type</th>
+                                        <th>Category</th>
+                                        <th>Price</th>
+                                        <th>Total Qty</th>
+                                        <th>Available</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template for:each={visibleTicketTypes} for:item="tier">
+                                        <tr key={tier.Id}>
+                                            <td>
+                                                <span class="ticket-event-cell">
+                                                    <span class={tier.categoryThumbnailClass}>
+                                                        <svg viewBox="0 0 20 20" aria-hidden="true">
+                                                            <rect x="3" y="4" width="14" height="13" rx="2"></rect>
+                                                            <path d="M6 2.75v3m8-3v3M3 7.5h14"></path>
+                                                        </svg>
+                                                    </span>
+                                                    <strong>{tier.Event__r.Name}</strong>
+                                                </span>
+                                            </td>
+                                            <td><strong class="ticket-tier-name">{tier.Name}</strong></td>
+                                            <td>{tier.Event__r.Event_Category__c}</td>
+                                            <td>
+                                                <lightning-formatted-number
+                                                    value={tier.Price__c}
+                                                    format-style="currency"
+                                                    currency-code="INR">
+                                                </lightning-formatted-number>
+                                            </td>
+                                            <td>{tier.Total_Quantity__c}</td>
+                                            <td>{tier.availableQuantity}</td>
+                                            <td><span class={tier.inventoryStatusClass}>{tier.inventoryStatus}</span></td>
+                                            <td>
+                                                <div class="ticket-row-actions">
+                                                    <button
+                                                        class="row-icon-button"
+                                                        type="button"
+                                                        data-ticket-type-id={tier.Id}
+                                                        onclick={openEditTicketTypeModal}
+                                                        title="Edit ticket type"
+                                                        aria-label="Edit ticket type">
+                                                        <lightning-icon icon-name="utility:edit" size="x-small" alternative-text=""></lightning-icon>
+                                                    </button>
+                                                    <lightning-input
+                                                        class="ticket-active-toggle"
+                                                        type="toggle"
+                                                        variant="label-hidden"
+                                                        label={tier.toggleLabel}
+                                                        checked={tier.isToggleOn}
+                                                        data-ticket-type-id={tier.Id}
+                                                        onchange={handleTicketTypeToggle}
+                                                        disabled={tier.isToggleDisabled}>
+                                                    </lightning-input>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                        <footer class="management-pagination">
+                            <span>{ticketRangeLabel}</span>
+                            <div class="management-page-controls">
+                                <button class="page-control-button" type="button" onclick={previousTicketPage} disabled={isFirstTicketPage} aria-label="Previous page">
+                                    <lightning-icon icon-name="utility:chevronleft" size="x-small" alternative-text=""></lightning-icon>
+                                </button>
+                                <span>Page {ticketCurrentPage} of {ticketPageCount}</span>
+                                <button class="page-control-button" type="button" onclick={nextTicketPage} disabled={isLastTicketPage} aria-label="Next page">
+                                    <lightning-icon icon-name="utility:chevronright" size="x-small" alternative-text=""></lightning-icon>
+                                </button>
+                            </div>
+                        </footer>
+                    </template>
+                    <template if:false={ticketTypeCount}>
+                        <div class="management-empty-state">
+                            <strong>No ticket types found</strong>
+                            <span>Create a ticket type or adjust your filters.</span>
+                        </div>
+                    </template>
+                </template>
+            </section>
+
+            <template if:true={hasLowInventory}>
+                <section class="low-inventory-alert" aria-label="Low inventory alert">
+                    <div class="low-inventory-icon">
+                        <lightning-icon icon-name="utility:warning" size="small" alternative-text=""></lightning-icon>
+                    </div>
+                    <div class="low-inventory-content">
+                        <h2>Low Inventory Alert</h2>
+                        <template for:each={lowInventoryRows} for:item="tier">
+                            <p key={tier.Id}>
+                                {tier.Name} tickets for {tier.Event__r.Name} are running low ({tier.availableQuantity} remaining).
+                                <button class="low-inventory-link" type="button" data-ticket-type-id={tier.Id} onclick={viewLowInventoryTier}>
+                                    View Details <span aria-hidden="true">→</span>
+                                </button>
+                            </p>
+                        </template>
+                    </div>
+                </section>
+            </template>
+        </section>
+    </template>
+
+    <template if:true={showBookingManagement}>
+        <section class="manage-bookings-view">
+            <header class="manage-bookings-heading">
+                <span class="manage-bookings-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                        <rect x="4" y="5" width="16" height="15" rx="2"></rect>
+                        <path d="M8 3v4m8-4v4M4 9h16m-11 4h2m-2 3h6"></path>
+                    </svg>
+                </span>
+                <div>
+                    <h1>Manage Bookings</h1>
+                    <p>View and manage customer bookings</p>
+                </div>
+            </header>
+            <section class="manage-bookings-card" aria-label="Manage bookings">
+                <div class="manage-bookings-toolbar">
+                    <lightning-input
+                        class="booking-search"
+                        type="search"
+                        variant="label-hidden"
+                        label="Search bookings"
+                        placeholder="Search by booking number or attendee..."
+                        value={bookingSearchTerm}
+                        onchange={handleBookingSearchChange}>
+                    </lightning-input>
+                    <lightning-combobox
+                        class="booking-filter"
+                        variant="label-hidden"
+                        label="Event"
+                        value={bookingEventFilter}
+                        options={bookingEventOptions}
+                        onchange={handleBookingEventChange}>
+                    </lightning-combobox>
+                    <lightning-combobox
+                        class="booking-filter"
+                        variant="label-hidden"
+                        label="Booking status"
+                        value={bookingStatusFilter}
+                        options={bookingStatusOptions}
+                        onchange={handleBookingStatusChange}>
+                    </lightning-combobox>
+                    <button class="primary-button booking-refresh-button" type="button" onclick={refreshBookings} disabled={bookingLoading}>
+                        <lightning-icon icon-name="utility:refresh" size="x-small" alternative-text=""></lightning-icon>
+                        Refresh
+                    </button>
+                </div>
+                <template if:true={bookingError}>
+                    <div class="error-message" role="alert">{bookingError}</div>
+                </template>
+                <template if:true={bookingLoading}>
+                    <div class="loading-panel"><lightning-spinner alternative-text="Loading bookings"></lightning-spinner></div>
+                </template>
+                <template if:false={bookingLoading}>
+                    <template if:true={bookingCount}>
+                        <div class="table-wrap manage-bookings-table-wrap">
+                            <table class="management-bookings-table">
+                                <thead>
+                                    <tr>
+                                        <th>Booking #</th>
+                                        <th>Attendee</th>
+                                        <th>Event</th>
+                                        <th>Quantity</th>
+                                        <th>Amount</th>
+                                        <th>Status</th>
+                                        <th>Payment</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template for:each={visibleBookings} for:item="booking">
+                                        <tr key={booking.Id}>
+                                            <td><strong class="booking-reference">{booking.Booking_Reference__c}</strong></td>
+                                            <td>{booking.attendeeName}</td>
+                                            <td>{booking.eventName}</td>
+                                            <td>{booking.Quantity__c}</td>
+                                            <td>
+                                                <lightning-formatted-number
+                                                    value={booking.Total_Amount__c}
+                                                    format-style="currency"
+                                                    currency-code="INR">
+                                                </lightning-formatted-number>
+                                            </td>
+                                            <td><span class={booking.bookingStatusClass}>{booking.Booking_Status__c}</span></td>
+                                            <td><span class={booking.paymentStatusClass}>{booking.paymentStatusLabel}</span></td>
+                                            <td>
+                                                <button
+                                                    class="row-icon-button booking-details-button"
+                                                    type="button"
+                                                    data-booking-id={booking.Id}
+                                                    onclick={handleViewBooking}
+                                                    title="View booking details"
+                                                    aria-label="View booking details">
+                                                    <lightning-icon icon-name="utility:preview" size="x-small" alternative-text=""></lightning-icon>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                        <footer class="management-pagination">
+                            <span>{bookingRangeLabel}</span>
+                            <div class="management-page-controls">
+                                <button class="page-control-button" type="button" onclick={previousBookingPage} disabled={isFirstBookingPage} aria-label="Previous page">
+                                    <lightning-icon icon-name="utility:chevronleft" size="x-small" alternative-text=""></lightning-icon>
+                                </button>
+                                <span>Page {bookingCurrentPage} of {bookingPageCount}</span>
+                                <button class="page-control-button" type="button" onclick={nextBookingPage} disabled={isLastBookingPage} aria-label="Next page">
+                                    <lightning-icon icon-name="utility:chevronright" size="x-small" alternative-text=""></lightning-icon>
+                                </button>
+                            </div>
+                        </footer>
+                    </template>
+                    <template if:false={bookingCount}>
+                        <div class="management-empty-state">
+                            <strong>No bookings found</strong>
+                            <span>Try changing the search or filters.</span>
+                        </div>
+                    </template>
+                </template>
+            </section>
+        </section>
+    </template>
+
+    <template if:true={showEventManagement}>
+        <section class="manage-events-view">
+            <header class="manage-events-heading">
+                <span class="manage-events-icon">
+                    <lightning-icon icon-name="utility:event" size="small" alternative-text=""></lightning-icon>
+                </span>
+                <div>
+                    <h1>Manage Events</h1>
+                    <p>Create, edit and manage your events</p>
+                </div>
+            </header>
+
+            <section class="manage-events-card" aria-label="Manage events">
+                <div class="manage-events-toolbar">
+                    <lightning-input
+                        class="manage-search"
+                        type="search"
+                        variant="label-hidden"
+                        label="Search events by name"
+                        placeholder="Search events by name..."
+                        value={manageSearchTerm}
+                        onchange={handleManagementSearchChange}>
+                    </lightning-input>
+                    <lightning-combobox
+                        class="manage-filter"
+                        variant="label-hidden"
+                        label="Category"
+                        value={manageCategoryFilter}
+                        options={managementCategoryOptions}
+                        onchange={handleManagementCategoryChange}>
+                    </lightning-combobox>
+                    <lightning-combobox
+                        class="manage-filter"
+                        variant="label-hidden"
+                        label="Status"
+                        value={manageStatusFilter}
+                        options={managementStatusOptions}
+                        onchange={handleManagementStatusChange}>
+                    </lightning-combobox>
+                    <button class="primary-button manage-create-button" type="button" onclick={openCreateEventFromManagement}>
+                        <lightning-icon icon-name="utility:add" size="x-small" alternative-text=""></lightning-icon>
+                        Create New Event
+                    </button>
+                </div>
+
+                <template if:true={loading}>
+                    <div class="loading-panel"><lightning-spinner alternative-text="Loading events"></lightning-spinner></div>
+                </template>
+                <template if:true={errorMessage}>
+                    <div class="error-message" role="alert">{errorMessage}</div>
+                </template>
+                <template if:false={loading}>
+                    <template if:true={managementEventCount}>
+                        <div class="table-wrap manage-events-table-wrap">
+                            <table class="management-events-table">
+                                <thead>
+                                    <tr>
+                                        <th>Event Name</th>
+                                        <th>Category</th>
+                                        <th>Date &amp; Time</th>
+                                        <th>Venue</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template for:each={visibleManagementEvents} for:item="event">
+                                        <tr key={event.Id}>
+                                            <td>
+                                                <span class="management-event-name">
+                                                    <span class={event.categoryThumbnailClass}>
+                                                        <lightning-icon icon-name="utility:event" size="x-small" alternative-text=""></lightning-icon>
+                                                    </span>
+                                                    <strong>{event.Name}</strong>
+                                                </span>
+                                            </td>
+                                            <td>{event.Event_Category__c}</td>
+                                            <td><span class="management-date">{event.dateLabel}</span><small>{event.timeLabel}</small></td>
+                                            <td>{event.venueLabel}</td>
+                                            <td><span class={event.managementStatusClass}>{event.Status__c}</span></td>
+                                            <td>
+                                                <div class="management-row-actions">
+                                                    <button class="row-icon-button" type="button" data-event-id={event.Id} onclick={handleEditEvent} title="Edit event" aria-label="Edit event">
+                                                        <lightning-icon icon-name="utility:edit" size="x-small" alternative-text=""></lightning-icon>
+                                                    </button>
+                                                    <button class="row-icon-button" type="button" data-event-id={event.Id} onclick={handlePublishEvent} disabled={event.publishDisabled} title="Publish draft event" aria-label="Publish draft event">
+                                                        <lightning-icon icon-name="utility:send" size="x-small" alternative-text=""></lightning-icon>
+                                                    </button>
+                                                    <button class="row-icon-button row-delete-button" type="button" data-event-id={event.Id} onclick={handleDeleteEvent} disabled={isBusy} title="Delete event" aria-label="Delete event">
+                                                        <lightning-icon icon-name="utility:delete" size="x-small" alternative-text=""></lightning-icon>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                        <footer class="management-pagination">
+                            <span>{managementRangeLabel}</span>
+                            <div class="management-page-controls">
+                                <button class="page-control-button" type="button" onclick={previousManagementPage} disabled={isFirstManagementPage} aria-label="Previous page">
+                                    <lightning-icon icon-name="utility:chevronleft" size="x-small" alternative-text=""></lightning-icon>
+                                </button>
+                                <span>Page {manageCurrentPage} of {managementPageCount}</span>
+                                <button class="page-control-button" type="button" onclick={nextManagementPage} disabled={isLastManagementPage} aria-label="Next page">
+                                    <lightning-icon icon-name="utility:chevronright" size="x-small" alternative-text=""></lightning-icon>
+                                </button>
+                            </div>
+                        </footer>
+                    </template>
+                    <template if:false={managementEventCount}>
+                        <div class="management-empty-state">
+                            <strong>No events found</strong>
+                            <span>Try adjusting your filters or create a new event.</span>
+                        </div>
+                    </template>
+                </template>
+            </section>
+        </section>
+    </template>
+
+    <template if:true={showFinancialView}>
+        <div class="financial-view">
+            <header class="dashboard-heading financial-heading">
+                <div>
+                    <p class="eyebrow">FINANCIAL INTELLIGENCE</p>
+                    <h1>Revenue &amp; Expenses</h1>
+                    <p class="financial-subtitle">Profitability, sales targets, expenses, and payment activity across your events.</p>
+                </div>
+                <div class="financial-actions">
+                    <lightning-combobox
+                        class="financial-event-filter"
+                        label="Event filter"
+                        variant="label-hidden"
+                        value={financialEventFilterValue}
+                        options={financialEventOptions}
+                        onchange={handleFinancialEventChange}>
+                    </lightning-combobox>
+                    <button class="primary-button" onclick={openExpenseModal}>
+                        <lightning-icon icon-name="utility:add" size="x-small" alternative-text=""></lightning-icon>
+                        Add Expense
+                    </button>
+                </div>
+            </header>
+            <template if:true={loading}>
+                <div class="loading-panel"><lightning-spinner alternative-text="Loading financial intelligence"></lightning-spinner></div>
+            </template>
+            <template if:true={errorMessage}>
+                <div class="error-message" role="alert">{errorMessage}</div>
+            </template>
+            <template if:true={financialDashboard}>
+                <section class="financial-kpi-grid" aria-label="Financial summary">
+                    <template for:each={financialKpiCards} for:item="card">
+                        <article key={card.key} class="financial-kpi-card">
+                            <span class={card.iconClass}>
+                                <lightning-icon icon-name={card.icon} size="small" alternative-text=""></lightning-icon>
+                            </span>
+                            <div>
+                                <p>{card.label}</p>
+                                <strong><lightning-formatted-number value={card.value} format-style="currency" currency-code="INR"></lightning-formatted-number></strong>
+                            </div>
+                        </article>
+                    </template>
+                </section>
+
+                <section class="dashboard-card profitability-table-card">
+                    <div class="card-heading">
+                        <div>
+                            <p class="eyebrow">EVENT PERFORMANCE</p>
+                            <h2>Event Profitability &amp; Sales Targets</h2>
+                        </div>
+                        <span class="subtle-label">{financialProfitabilityRows.length} events</span>
+                    </div>
+                    <template if:true={hasFinancialProfitabilityRows}>
+                        <div class="table-wrap">
+                            <table class="financial-table profitability-table">
+                                <thead>
+                                    <tr>
+                                        <th>Event</th>
+                                        <th>Gross Revenue</th>
+                                        <th>Total Expenses</th>
+                                        <th>Net Profit</th>
+                                        <th>Sales Target</th>
+                                        <th>Target Achievement</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template for:each={financialProfitabilityRows} for:item="event">
+                                        <tr key={event.Id}>
+                                            <td><strong>{event.Name}</strong><small>{event.Status__c}</small></td>
+                                            <td><lightning-formatted-number value={event.grossRevenue} format-style="currency" currency-code="INR"></lightning-formatted-number></td>
+                                            <td><lightning-formatted-number value={event.expenseTotal} format-style="currency" currency-code="INR"></lightning-formatted-number></td>
+                                            <td><lightning-formatted-number value={event.netProfit} format-style="currency" currency-code="INR"></lightning-formatted-number></td>
+                                            <td><lightning-formatted-number value={event.target} format-style="currency" currency-code="INR"></lightning-formatted-number></td>
+                                            <td>
+                                                <div class="target-progress-label"><strong>{event.targetAchievement}</strong></div>
+                                                <span class="financial-progress-track"><span style={event.targetBarStyle}></span></span>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </template>
+                    <template if:false={hasFinancialProfitabilityRows}>
+                        <div class="empty-note">No events match this filter.</div>
+                    </template>
+                </section>
+
+                <section class="financial-ledger-grid" aria-label="Expenses and payment ledger">
+                    <article class="dashboard-card financial-ledger-card">
+                        <div class="card-heading">
+                            <div>
+                                <p class="eyebrow">COST MANAGEMENT</p>
+                                <h2>Expenses</h2>
+                            </div>
+                            <span class="subtle-label">{financialExpenseRows.length} records</span>
+                        </div>
+                        <template if:true={hasFinancialExpenses}>
+                            <div class="table-wrap">
+                                <table class="financial-table">
+                                    <thead>
+                                        <tr><th>Event</th><th>Expense</th><th>Category</th><th>Amount</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <template for:each={financialExpenseRows} for:item="expense">
+                                            <tr key={expense.Id}>
+                                                <td>{expense.eventName}</td>
+                                                <td><strong>{expense.Name}</strong></td>
+                                                <td>{expense.Category__c}</td>
+                                                <td><lightning-formatted-number value={expense.Amount__c} format-style="currency" currency-code="INR"></lightning-formatted-number></td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </template>
+                        <template if:false={hasFinancialExpenses}>
+                            <div class="empty-note">No matching expenses have been recorded.</div>
+                        </template>
+                    </article>
+
+                    <article class="dashboard-card financial-ledger-card">
+                        <div class="card-heading">
+                            <div>
+                                <p class="eyebrow">TRANSACTION ACTIVITY</p>
+                                <h2>Recent Payments</h2>
+                            </div>
+                            <span class="subtle-label">{financialPaymentRows.length} records</span>
+                        </div>
+                        <template if:true={hasFinancialPayments}>
+                            <div class="table-wrap">
+                                <table class="financial-table">
+                                    <thead>
+                                        <tr><th>Transaction ID</th><th>Booking Ref</th><th>Method</th><th>Status</th><th>Amount</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <template for:each={financialPaymentRows} for:item="payment">
+                                            <tr key={payment.Id}>
+                                                <td><strong>{payment.transactionLabel}</strong><small>{payment.eventName}</small></td>
+                                                <td>{payment.bookingReference}</td>
+                                                <td>{payment.Payment_Method__c}</td>
+                                                <td><span class={payment.statusClass}>{payment.Payment_Status__c}</span></td>
+                                                <td><lightning-formatted-number value={payment.Amount__c} format-style="currency" currency-code="INR"></lightning-formatted-number></td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </template>
+                        <template if:false={hasFinancialPayments}>
+                            <div class="empty-note">No matching payment transactions were found.</div>
+                        </template>
+                    </article>
+                </section>
+            </template>
+        </div>
+    </template>
+
+    <template if:true={showEventSelection}>
+        <div class="dashboard-heading selection-heading">
+            <div>
+                <p class="eyebrow">EVENT PERFORMANCE</p>
+                <h1>Organizer dashboard</h1>
+            </div>
+        </div>
+        <template if:true={loading}>
+        <div class="loading-panel"><lightning-spinner alternative-text="Loading organizer events"></lightning-spinner></div>
+        </template>
+        <template if:true={errorMessage}>
+        <div class="error-message" role="alert">{errorMessage}</div>
+        </template>
+        <template if:true={hasEventCards}>
+        <section class="event-card-grid" aria-label="Select an event">
+            <template for:each={filteredEventCards} for:item="event">
+                <button
+                    key={event.Id}
+                    class="event-card"
+                    type="button"
+                    data-event-id={event.Id}
+                    aria-label={event.dashboardActionLabel}
+                    onclick={handleEventCardClick}>
+                    <span class="event-card-topline">
+                        <span class={event.categoryBadgeClass}>{event.Event_Category__c}</span>
+                        <span class={event.statusBadgeClass}>{event.Status__c}</span>
+                    </span>
+                    <strong class="event-card-name">{event.Name}</strong>
+                    <span class="event-card-meta">{event.dateLabel} · {event.timeLabel}</span>
+                    <span class="event-card-meta">{event.venueLabel}</span>
+                    <span class="event-capacity-heading">
+                        <span>Tickets sold</span>
+                        <strong>{event.capacityLabel}</strong>
+                    </span>
+                    <span class="event-capacity-track">
+                        <span class="event-capacity-fill" style={event.capacityStyle}></span>
+                    </span>
+                    <span class="event-card-action">View Event Dashboard <span aria-hidden="true">→</span></span>
+                </button>
+            </template>
+        </section>
+        </template>
+        <template if:false={hasEventCards}>
+        <template if:false={loading}>
+            <template if:false={errorMessage}>
+                <div class="event-empty-state">
+                    <strong>No events found</strong>
+                    <span>Create an event from the sidebar card to start tracking its performance.</span>
+                </div>
+            </template>
+        </template>
+        </template>
+    </template>
+
+    <template if:true={showEventDashboard}>
+        <header class="selected-event-header">
+        <button class="back-to-events" type="button" onclick={handleBackToEvents}>
+            <span aria-hidden="true">←</span> All Events
+        </button>
+        <div class="selected-event-heading">
+            <p class="eyebrow">EVENT COMMAND CENTER</p>
+            <h1>{selectedEvent.Name}</h1>
+            <div class="selected-event-meta">
+                <span>{selectedEventDateLabel}</span>
+                <span>{selectedEventTimeLabel}</span>
+                <span>{selectedVenueName}</span>
+            </div>
+        </div>
+        <span class={selectedEvent.statusBadgeClass}>{selectedEvent.Status__c}</span>
+        <button class="secondary-button" onclick={openExpenseModal}>
+            <lightning-icon icon-name="utility:money" size="x-small" alternative-text=""></lightning-icon> Add expense
+        </button>
+        </header>
+        <template if:true={loading}>
+        <div class="loading-panel"><lightning-spinner alternative-text="Loading event dashboard"></lightning-spinner></div>
+        </template>
+        <template if:true={errorMessage}>
+        <div class="error-message" role="alert">{errorMessage}</div>
+        </template>
+        <template if:true={dashboard}>
+        <section class="event-overview-grid" aria-label="Event overview and ticket tiers">
+            <article class="dashboard-card event-overview-card">
+                <p class="eyebrow">EVENT OVERVIEW</p>
+                <h2>About this event</h2>
+                <p class="event-description">{selectedEventDescription}</p>
+                <div class="overview-details">
+                    <div><small>VENUE</small><strong>{selectedVenueName}</strong><span>{selectedVenueDetails}</span><span>{selectedVenueCapacityLabel}</span></div>
+                    <div><small>EVENT CAPACITY</small><strong>{selectedEvent.totalCapacity}</strong><span>{selectedEvent.Attendee_Count__c} attendees registered</span></div>
+                    <div><small>AVAILABLE TICKETS</small><strong>{selectedEvent.availableTickets}</strong><span>{selectedEvent.ticketsSold} tickets sold</span></div>
+                </div>
+            </article>
+            <article class="dashboard-card ticket-tiers-card">
+                <div class="card-heading">
+                    <div><p class="eyebrow">INVENTORY</p><h2>Ticket Tiers</h2></div>
+                    <span class="subtle-label">{dashboard.ticketTypes.length} tiers</span>
+                </div>
+                <template if:true={hasTicketTypes}>
+                    <div class="ticket-tier-list">
+                        <template for:each={dashboard.ticketTypes} for:item="tier">
+                            <div key={tier.Id} class="ticket-tier-row">
+                                <div class="ticket-tier-heading">
+                                    <strong>{tier.Name}</strong>
+                                    <lightning-formatted-number value={tier.Price__c} format-style="currency" currency-code="INR"></lightning-formatted-number>
+                                </div>
+                                <div class="ticket-tier-inventory">
+                                    <span>{tier.soldQuantity} sold</span>
+                                    <span>{tier.availableQuantity} available of {tier.totalQuantity}</span>
+                                </div>
+                                <span class="ticket-tier-track"><span style={tier.inventoryStyle}></span></span>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+                <template if:false={hasTicketTypes}>
+                    <div class="empty-note">No ticket tiers have been added to this event.</div>
+                </template>
+            </article>
+        </section>
+        <section class="kpi-grid" aria-label="Event performance metrics">
+            <article class="kpi-card">
+                <span class="kpi-icon kpi-indigo"><lightning-icon icon-name="utility:groups" size="small" alternative-text=""></lightning-icon></span>
+                <div class="kpi-copy"><p>Total Bookings</p><strong>{dashboard.totalBookings}</strong><small class={bookingTrendClass}>{bookingTrendLabel}</small></div>
+            </article>
+            <article class="kpi-card">
+                <span class="kpi-icon kpi-green"><lightning-icon icon-name="utility:check" size="small" alternative-text=""></lightning-icon></span>
+                <div class="kpi-copy"><p>Checked-In</p><strong>{dashboard.checkedInTickets}</strong><small>{checkInRateLabel} vs total</small></div>
+            </article>
+            <article class="kpi-card">
+                <span class="kpi-icon kpi-amber" aria-hidden="true">
+                    <svg class="ticket-icon" viewBox="0 0 24 24">
+                        <path d="M4 5.5h16v3a2.5 2.5 0 0 0 0 5v3H4v-3a2.5 2.5 0 0 0 0-5v-3Z"></path>
+                        <path d="M14.5 7.5v1.5m0 2v1.5m0 2v1.5"></path>
+                    </svg>
+                </span>
+                <div class="kpi-copy"><p>Tickets Sold</p><strong>{dashboard.totalTickets}</strong><small class={ticketTrendClass}>{ticketTrendLabel}</small></div>
+            </article>
+            <article class="kpi-card">
+                <span class="kpi-icon kpi-coral"><lightning-icon icon-name="utility:money" size="small" alternative-text=""></lightning-icon></span>
+                <div class="kpi-copy"><p>Net Profit / Pending</p><strong><lightning-formatted-number value={dashboard.revenue.netProfit} format-style="currency" currency-code="INR"></lightning-formatted-number></strong><small><lightning-formatted-number value={dashboard.revenue.pendingTotal} format-style="currency" currency-code="INR"></lightning-formatted-number> pending</small></div>
+            </article>
+            <article class="kpi-card">
+                <span class="kpi-icon kpi-blue"><lightning-icon icon-name="utility:currency" size="small" alternative-text=""></lightning-icon></span>
+                <div class="kpi-copy"><p>Total Revenue</p><strong><lightning-formatted-number value={dashboard.revenue.totalRevenue} format-style="currency" currency-code="INR"></lightning-formatted-number></strong><small class={revenueTrendClass}>{revenueTrendLabel}</small></div>
+            </article>
+        </section>
+
+        <section class="event-analytics-grid">
+            <article class="dashboard-card registrations-card">
+                <div class="card-heading">
+                    <div><p class="eyebrow">LAST 7 DAYS</p><h2>Registrations &amp; Check-In Overview</h2></div>
+                    <div class="chart-legend">
+                        <span><i class="legend-bookings"></i>Bookings</span>
+                        <span><i class="legend-checkins"></i>Checked-In</span>
+                    </div>
+                </div>
+                <svg class="line-chart" viewBox="0 0 680 218" role="img" aria-label="Bookings and check-ins across the last seven days">
+                    <template for:each={chartGridLines} for:item="grid">
+                        <g key={grid.id}>
+                            <line x1="42" x2="662" y1={grid.y} y2={grid.y} class="chart-gridline"></line>
+                            <text x="32" y={grid.labelY} class="chart-axis-label" text-anchor="end">{grid.value}</text>
+                        </g>
+                    </template>
+                    <path d={bookingLinePath} class="booking-line"></path>
+                    <path d={checkInLinePath} class="checkin-line"></path>
+                    <template for:each={bookingChartPoints} for:item="point">
+                        <g key={point.key}>
+                            <circle cx={point.x} cy={point.y} r="4" class="booking-point"><title>{point.tooltip}</title></circle>
+                            <text x={point.x} y="207" class="chart-day-label" text-anchor="middle">{point.label}</text>
+                        </g>
+                    </template>
+                    <template for:each={checkInChartPoints} for:item="point">
+                        <circle key={point.key} cx={point.x} cy={point.y} r="3.5" class="checkin-point"><title>{point.tooltip}</title></circle>
+                    </template>
+                </svg>
+            </article>
+
+            <article class="dashboard-card ticket-chart-card">
+                <div class="card-heading">
+                    <div><p class="eyebrow">LAST 7 DAYS</p><h2>Ticket Sales</h2></div>
+                    <span class="subtle-label">{dashboard.totalTickets} total</span>
+                </div>
+                <svg class="bar-chart" viewBox="0 0 430 185" role="img" aria-label="Daily ticket sales across the last seven days">
+                    <line x1="18" x2="414" y1="150" y2="150" class="bar-baseline"></line>
+                    <template for:each={ticketSalesBars} for:item="bar">
+                        <g key={bar.key}>
+                            <text x={bar.center} y={bar.labelY} class="bar-value" text-anchor="middle">{bar.value}</text>
+                            <rect x={bar.x} y={bar.y} width="34" height={bar.height} rx="8" class="sales-bar"></rect>
+                            <text x={bar.center} y="172" class="chart-day-label" text-anchor="middle">{bar.day}</text>
+                        </g>
+                    </template>
+                </svg>
+            </article>
+
+            <article class="dashboard-card expense-card">
+                <div class="card-heading">
+                    <div><p class="eyebrow">EVENT COSTS</p><h2>Expense Breakdown</h2></div>
+                    <lightning-formatted-number value={dashboard.revenue.expenseTotal} format-style="currency" currency-code="INR"></lightning-formatted-number>
+                </div>
+                <template if:true={hasEventExpenses}>
+                    <div class="expense-breakdown-list">
+                        <template for:each={expenseBreakdown} for:item="expense">
+                            <div key={expense.category} class="expense-breakdown-row">
+                                <span class="expense-category">{expense.category}</span>
+                                <strong><lightning-formatted-number value={expense.amount} format-style="currency" currency-code="INR"></lightning-formatted-number></strong>
+                                <span class="expense-breakdown-track"><span style={expense.barStyle}></span></span>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+                <template if:false={hasEventExpenses}>
+                    <div class="empty-note">No expenses recorded for this event.</div>
+                </template>
+                <div class="waitlist-summary">
+                    <span class="waitlist-icon"><lightning-icon icon-name="utility:groups" size="small" alternative-text=""></lightning-icon></span>
+                    <span><small>WAITLIST QUEUE</small><strong>{waitlistCount} attendees waiting</strong></span>
+                </div>
+            </article>
+        </section>
+
+        <section class="dashboard-card booking-table-card">
+            <div class="card-heading">
+                <div><p class="eyebrow">ATTENDEE ACTIVITY</p><h2>Attendees &amp; Bookings</h2></div>
+                <span class="subtle-label">{eventBookingCount} bookings</span>
+            </div>
+            <template if:true={hasEventBookings}>
+                <div class="table-wrap">
+                    <table class="bookings-table">
+                        <thead>
+                            <tr>
+                                <th>Attendee</th>
+                                <th>Email</th>
+                                <th>Ticket tier</th>
+                                <th>Booking reference</th>
+                                <th>Status</th>
+                                <th>Tickets</th>
+                                <th>Total</th>
+                                <th>Booked</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template for:each={dashboard.eventBookings} for:item="booking">
+                                <tr key={booking.Id}>
+                                    <td>
+                                        <span class="booking-table-attendee">
+                                            <span class="attendee-avatar">{booking.initials}</span>
+                                            <strong>{booking.attendeeName}</strong>
+                                        </span>
+                                    </td>
+                                    <td>{booking.attendeeEmail}</td>
+                                    <td>{booking.ticketTypeName}</td>
+                                    <td>{booking.Booking_Reference__c}</td>
+                                    <td><span class={booking.statusClass}>{booking.statusLabel}</span></td>
+                                    <td>{booking.Quantity__c}</td>
+                                    <td><lightning-formatted-number value={booking.Total_Amount__c} format-style="currency" currency-code="INR"></lightning-formatted-number></td>
+                                    <td><lightning-formatted-date-time value={booking.CreatedDate} year="numeric" month="short" day="2-digit"></lightning-formatted-date-time></td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+            </template>
+            <template if:false={hasEventBookings}>
+                <div class="empty-note">No bookings have been recorded for this event yet.</div>
+            </template>
+        </section>
+        </template>
+    </template>
+
+    <template if:true={showEventModal}>
+        <section class="modal-backdrop" role="presentation">
+            <div class="form-modal" role="dialog" aria-modal="true" aria-labelledby="create-event-title">
+                <button class="close-button" onclick={closeEventModal} aria-label="Close">×</button>
+                <p class="eyebrow">START SOMETHING GREAT</p>
+                <h2 id="create-event-title">{eventModalTitle}</h2>
+                <template if:false={isEditingEvent}>
+                    <p class="modal-copy">New events start as Draft so you can review details before publishing.</p>
+                </template>
+                <div class="form-grid">
+                    <lightning-input class="wide" label="Event name" data-field="eventName" value={form.eventName} onchange={handleFormChange} required></lightning-input>
+                    <lightning-record-picker class="wide" label="Venue" object-api-name="Venue__c" value={form.venueId} placeholder="Search venues" onchange={handleVenueChange}></lightning-record-picker>
+                    <lightning-combobox label="Category" data-field="category" value={form.category} options={categoryOptions} onchange={handleFormChange} required></lightning-combobox>
+                    <lightning-input type="datetime" label="Event date & time" data-field="eventDate" value={form.eventDate} onchange={handleFormChange} required></lightning-input>
+                    <lightning-input type="number" label="Event capacity" min="1" data-field="totalCapacity" value={form.totalCapacity} onchange={handleFormChange} required></lightning-input>
+                    <lightning-input type="number" label="Base price" min="0" formatter="currency" data-field="basePrice" value={form.basePrice} onchange={handleFormChange} required={isEditingEvent}></lightning-input>
+                    <lightning-input type="number" label="Sales target" min="0" formatter="currency" data-field="salesTarget" value={form.salesTarget} onchange={handleFormChange}></lightning-input>
+                    <div class="pricing-override-actions wide">
+                        <button class="text-action" type="button" onclick={useTierQuantityCapacity}>Use total tier quantity</button>
+                        <button class="text-action" type="button" onclick={useLowestTierPrice}>Use lowest tier price</button>
+                    </div>
+                </div>
+                <section class="ticket-tier-editor" aria-label="Ticket tiers and pricing">
+                    <div class="ticket-tier-editor-heading">
+                        <div>
+                            <h3>Ticket Tiers &amp; Pricing</h3>
+                            <p>Set prices and quantities for each ticket option.</p>
+                        </div>
+                        <button class="secondary-button add-tier-button" type="button" onclick={addTicketTier}>
+                            <lightning-icon icon-name="utility:add" size="x-small" alternative-text=""></lightning-icon>
+                            Add Ticket Tier
+                        </button>
+                    </div>
+                    <div class="ticket-tier-editor-labels" aria-hidden="true">
+                        <span>Tier Name</span>
+                        <span>Price (₹)</span>
+                        <span>Total Quantity</span>
+                        <span></span>
+                    </div>
+                    <template for:each={ticketTiers} for:item="tier" for:index="index">
+                        <div class="ticket-tier-editor-row" key={tier.key}>
+                            <lightning-input
+                                label="Tier Name"
+                                variant="label-hidden"
+                                placeholder="Tier name"
+                                value={tier.Name}
+                                data-index={index}
+                                data-field="Name"
+                                onchange={handleTierChange}
+                                required>
+                            </lightning-input>
+                            <lightning-input
+                                type="number"
+                                label="Price (₹)"
+                                variant="label-hidden"
+                                placeholder="Price (₹)"
+                                min="0"
+                                step="0.01"
+                                formatter="currency"
+                                value={tier.Price__c}
+                                data-index={index}
+                                data-field="Price__c"
+                                onchange={handleTierChange}
+                                required>
+                            </lightning-input>
+                            <lightning-input
+                                type="number"
+                                label="Total Quantity"
+                                variant="label-hidden"
+                                placeholder="Quantity"
+                                min="1"
+                                step="1"
+                                value={tier.Total_Quantity__c}
+                                data-index={index}
+                                data-field="Total_Quantity__c"
+                                onchange={handleTierChange}
+                                required>
+                            </lightning-input>
+                            <button
+                                class="remove-tier-button"
+                                type="button"
+                                data-index={index}
+                                onclick={removeTicketTier}
+                                title="Remove ticket tier"
+                                aria-label="Remove ticket tier">
+                                <lightning-icon icon-name="utility:delete" size="x-small" alternative-text=""></lightning-icon>
+                            </button>
+                        </div>
+                    </template>
+                </section>
+                <template if:true={formError}><div class="error-message">{formError}</div></template>
+                <div class="modal-actions">
+                    <button class="secondary-button" onclick={closeEventModal}>Cancel</button>
+                    <button class="primary-button" onclick={saveEvent} disabled={isBusy}>
+                        <template if:true={isBusy}>Saving...</template>
+                        <template if:false={isBusy}>{eventSaveLabel}</template>
+                    </button>
+                </div>
+            </div>
+        </section>
+    </template>
+
+    <template if:true={showExpenseModal}>
+        <section class="modal-backdrop" role="presentation">
+            <div class="form-modal expense-modal" role="dialog" aria-modal="true" aria-labelledby="expense-title">
+                <button class="close-button" onclick={closeExpenseModal} aria-label="Close">×</button>
+                <p class="eyebrow">KEEP YOUR NUMBERS HONEST</p>
+                <h2 id="expense-title">Record event expense</h2>
+                <div class="form-grid">
+                    <lightning-record-picker class="wide" label="Event" object-api-name="Event__c" value={expenseForm.eventId} placeholder="Search events" onchange={handleExpenseEventChange}></lightning-record-picker>
+                    <lightning-input label="Expense name" data-field="expenseName" value={expenseForm.expenseName} onchange={handleExpenseFormChange} required></lightning-input>
+                    <lightning-combobox label="Category" data-field="category" value={expenseForm.category} options={expenseCategoryOptions} onchange={handleExpenseFormChange} required></lightning-combobox>
+                    <lightning-input type="number" label="Amount" min="0" formatter="currency" data-field="amount" value={expenseForm.amount} onchange={handleExpenseFormChange} required></lightning-input>
+                </div>
+                <template if:true={formError}><div class="error-message">{formError}</div></template>
+                <div class="modal-actions">
+                    <button class="secondary-button" onclick={closeExpenseModal}>Cancel</button>
+                    <button class="primary-button" onclick={saveExpense} disabled={isBusy}>Save expense</button>
+                </div>
+            </div>
+        </section>
+    </template>
+
+    <template if:true={showTicketTypeModal}>
+        <section class="modal-backdrop" role="presentation">
+            <div class="form-modal ticket-type-modal" role="dialog" aria-modal="true" aria-labelledby="ticket-type-title">
+                <button class="close-button" type="button" onclick={closeTicketTypeModal} aria-label="Close">×</button>
+                <p class="eyebrow">TICKET INVENTORY</p>
+                <h2 id="ticket-type-title">{ticketModalTitle}</h2>
+                <p class="modal-copy">Set the event, ticket name, price, and total quantity.</p>
+                <div class="form-grid">
+                    <lightning-combobox
+                        class="wide"
+                        label="Event"
+                        value={ticketTypeForm.Event__c}
+                        options={ticketCreateEventOptions}
+                        onchange={handleTicketTypeEventChange}
+                        disabled={isEditingTicketType}
+                        required>
+                    </lightning-combobox>
+                    <lightning-input
+                        class="wide"
+                        label="Ticket type name"
+                        data-field="Name"
+                        value={ticketTypeForm.Name}
+                        onchange={handleTicketTypeFormChange}
+                        required>
+                    </lightning-input>
+                    <lightning-input
+                        type="number"
+                        label="Price (₹)"
+                        min="0"
+                        step="0.01"
+                        formatter="currency"
+                        data-field="Price__c"
+                        value={ticketTypeForm.Price__c}
+                        onchange={handleTicketTypeFormChange}
+                        required>
+                    </lightning-input>
+                    <lightning-input
+                        type="number"
+                        label="Total quantity"
+                        min="1"
+                        step="1"
+                        data-field="Total_Quantity__c"
+                        value={ticketTypeForm.Total_Quantity__c}
+                        onchange={handleTicketTypeFormChange}
+                        required>
+                    </lightning-input>
+                    <lightning-input
+                        class="wide"
+                        type="toggle"
+                        label="Active"
+                        data-field="Is_Active__c"
+                        checked={ticketTypeForm.Is_Active__c}
+                        onchange={handleTicketTypeFormChange}>
+                    </lightning-input>
+                </div>
+                <template if:true={ticketTypeFormError}>
+                    <div class="error-message" role="alert">{ticketTypeFormError}</div>
+                </template>
+                <div class="modal-actions">
+                    <button class="secondary-button" type="button" onclick={closeTicketTypeModal}>Cancel</button>
+                    <button class="primary-button" type="button" onclick={saveTicketTypeRecord} disabled={ticketTypeSaving}>
+                        <template if:true={ticketTypeSaving}>Saving...</template>
+                        <template if:false={ticketTypeSaving}>Save Ticket Type</template>
+                    </button>
+                </div>
+            </div>
+        </section>
+    </template>
+
+    <template if:true={showBookingDetailsModal}>
+        <section class="modal-backdrop" role="presentation" onclick={closeBookingDetails}>
+            <div class="form-modal booking-details-modal" role="dialog" aria-modal="true" aria-labelledby="booking-details-title" onclick={stopModalClick}>
+                <button class="close-button" onclick={closeBookingDetails} aria-label="Close">×</button>
+                <p class="eyebrow">BOOKING DETAILS</p>
+                <h2 id="booking-details-title">{selectedBooking.Booking_Reference__c}</h2>
+                <div class="booking-detail-grid">
+                    <div class="booking-detail-section">
+                        <h3>Booking</h3>
+                        <dl>
+                            <div><dt>Attendee</dt><dd>{selectedBooking.attendeeName}</dd></div>
+                            <div><dt>Email</dt><dd>{selectedBooking.attendeeEmail}</dd></div>
+                            <div><dt>Phone</dt><dd>{selectedBooking.attendeePhone}</dd></div>
+                            <div><dt>Event</dt><dd>{selectedBooking.eventName}</dd></div>
+                            <div><dt>Ticket tier</dt><dd>{selectedBooking.tierName}</dd></div>
+                            <div><dt>Quantity</dt><dd>{selectedBooking.Quantity__c}</dd></div>
+                            <div><dt>Promo code</dt><dd>{selectedBooking.Promo_Code__c}</dd></div>
+                            <div><dt>Discount</dt><dd><lightning-formatted-number value={selectedBooking.Discount_Amount__c} format-style="currency" currency-code="INR"></lightning-formatted-number></dd></div>
+                            <div><dt>No-show risk</dt><dd>{selectedBooking.Risk_Level__c}</dd></div>
+                        </dl>
+                    </div>
+                    <div class="booking-detail-section">
+                        <h3>Payment &amp; Tickets</h3>
+                        <template if:true={selectedBooking.latestPayment}>
+                            <dl>
+                                <div><dt>Payment status</dt><dd>{selectedBooking.latestPayment.Payment_Status__c}</dd></div>
+                                <div><dt>Payment method</dt><dd>{selectedBooking.latestPayment.Payment_Method__c}</dd></div>
+                                <div><dt>Transaction ID</dt><dd>{selectedBooking.paymentTransactionLabel}</dd></div>
+                            </dl>
+                        </template>
+                        <template if:false={selectedBooking.latestPayment}>
+                            <p class="booking-no-payment">No payment recorded.</p>
+                        </template>
+                        <h3 class="booking-ticket-heading">QR Tickets</h3>
+                        <template if:true={selectedBooking.ticketRows.length}>
+                            <ul class="booking-ticket-list">
+                                <template for:each={selectedBooking.ticketRows} for:item="ticket">
+                                    <li key={ticket.Id}>
+                                        <code>{ticket.QR_Token__c}</code>
+                                        <span>{ticket.Check_In_Status__c}</span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </template>
+                        <template if:false={selectedBooking.ticketRows.length}>
+                            <p class="booking-no-payment">No tickets have been generated.</p>
+                        </template>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button class="secondary-button" type="button" onclick={closeBookingDetails}>Close</button>
+                    <template if:true={canCancelSelectedBooking}>
+                        <button class="danger-button" type="button" onclick={handleCancelBooking} disabled={isBusy}>Cancel Booking</button>
+                    </template>
+                </div>
+            </div>
+        </section>
+    </template>
+</template>

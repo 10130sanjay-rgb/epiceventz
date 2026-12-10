@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <actionCalls>
+        <name>Send_Low_Inventory_Alert</name>
+        <label>Send Low Inventory Alert</label>
+        <locationX>308</locationX>
+        <locationY>206</locationY>
+        <actionName>EpicEventzEmailNotificationService</actionName>
+        <actionType>apex</actionType>
+        <flowTransactionModel>CurrentTransaction</flowTransactionModel>
+        <connector>
+            <targetReference>Inventory_Is_Sold_Out</targetReference>
+        </connector>
+        <inputParameters>
+            <name>recordId</name>
+            <value>
+                <elementReference>$Record.Id</elementReference>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>notificationType</name>
+            <value>
+                <stringValue>LOW_TICKET_INVENTORY</stringValue>
+            </value>
+        </inputParameters>
+        <nameSegment>EpicEventzEmailNotificationService</nameSegment>
+    </actionCalls>
+    <apiVersion>60.0</apiVersion>
+    <decisions>
+        <name>Inventory_Is_Sold_Out</name>
+        <label>Inventory Is Sold Out</label>
+        <locationX>308</locationX>
+        <locationY>326</locationY>
+        <defaultConnectorLabel>Tickets remain</defaultConnectorLabel>
+        <rules>
+            <name>No_Tickets_Remaining</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>$Record.Available_Tickets__c</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <numberValue>0.0</numberValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Mark_Event_Sold_Out</targetReference>
+            </connector>
+            <label>No Tickets Remaining</label>
+        </rules>
+    </decisions>
+    <environments>Default</environments>
+    <interviewLabel>EpicEventz Low Ticket Inventory Alert {!$Flow.CurrentDateTime}</interviewLabel>
+    <label>EpicEventz Low Ticket Inventory Alert</label>
+    <processType>AutoLaunchedFlow</processType>
+    <recordUpdates>
+        <name>Mark_Event_Sold_Out</name>
+        <label>Mark Event Sold Out</label>
+        <locationX>176</locationX>
+        <locationY>446</locationY>
+        <inputAssignments>
+            <field>Status__c</field>
+            <value>
+                <stringValue>Sold Out</stringValue>
+            </value>
+        </inputAssignments>
+        <inputReference>$Record</inputReference>
+    </recordUpdates>
+    <start>
+        <locationX>308</locationX>
+        <locationY>50</locationY>
+        <connector>
+            <targetReference>Send_Low_Inventory_Alert</targetReference>
+        </connector>
+        <filterFormula>AND({!$Record.Available_Tickets__c} &lt;= 10, ISPICKVAL({!$Record.Status__c}, "Published"), ISCHANGED({!$Record.Available_Tickets__c}))</filterFormula>
+        <object>Event__c</object>
+        <recordTriggerType>Update</recordTriggerType>
+        <triggerType>RecordAfterSave</triggerType>
+    </start>
+    <status>Active</status>
+</Flow>

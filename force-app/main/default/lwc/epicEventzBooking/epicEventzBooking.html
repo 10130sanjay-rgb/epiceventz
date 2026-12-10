@@ -1,0 +1,92 @@
+<template>
+    <section class="booking-card">
+        <div class="booking-heading">
+            <div>
+                <p class="eyebrow">MAKE IT YOURS</p>
+                <h2>Choose your ticket</h2>
+            </div>
+            <span class="secure-mark"><lightning-icon icon-name="utility:lock" size="xx-small" alternative-text=""></lightning-icon> Secure checkout</span>
+        </div>
+
+        <template if:true={hasTicketTypes}>
+            <div class="tier-list">
+                <template for:each={tiers} for:item="tier">
+                    <button key={tier.Id} class={tier.cssClass} data-tier-id={tier.Id} onclick={selectTier}>
+                        <span class="tier-radio"><template if:true={tier.isSelected}>✓</template></span>
+                        <span class="tier-main">
+                            <strong>{tier.Name}</strong>
+                            <small>{tier.inventoryLabel}</small>
+                        </span>
+                        <span class="tier-price"><lightning-formatted-number value={tier.Price__c} format-style="currency"></lightning-formatted-number></span>
+                        <template if:true={tier.isSoldOut}><span class="soldout-pill">Sold out</span></template>
+                    </button>
+                </template>
+            </div>
+        </template>
+        <template if:false={hasTicketTypes}>
+            <div class="empty-tier">Ticket tiers are not available yet.</div>
+        </template>
+
+        <div class="promo-row">
+            <lightning-input type="text" label="Promo code" placeholder="Enter code" value={promoCode} onchange={handlePromoChange}></lightning-input>
+            <span class="promo-hint">Try EPIC10</span>
+        </div>
+        <template if:true={errorMessage}>
+            <div class="inline-error" role="alert">{errorMessage}</div>
+        </template>
+        <template if:true={successMessage}>
+            <div class="inline-success" role="status">{successMessage}</div>
+        </template>
+
+        <template if:true={selectedTier}>
+            <template if:true={isSoldOut}>
+                <button class="waitlist-button" onclick={joinWaitlist} disabled={isBusy}>
+                    <template if:true={isBusy}><lightning-spinner alternative-text="Joining waitlist" size="small"></lightning-spinner></template>
+                    <template if:false={isBusy}><lightning-icon icon-name="utility:queue" size="x-small" alternative-text=""></lightning-icon> Join Smart Waitlist</template>
+                </button>
+                <p class="waitlist-note">We’ll offer the next available ticket in queue order.</p>
+            </template>
+            <template if:false={isSoldOut}>
+                <button class="checkout-button" onclick={reserveAndCheckout} disabled={isBusy}>
+                    <template if:true={isBusy}><lightning-spinner alternative-text="Reserving ticket" size="small"></lightning-spinner></template>
+                    <template if:false={isBusy}>Reserve & continue <span>→</span></template>
+                </button>
+                <p class="waitlist-note">Inventory updates live. One active booking per attendee and event.</p>
+            </template>
+        </template>
+    </section>
+
+    <template if:true={showCheckout}>
+        <section class="modal-backdrop" role="presentation">
+            <div class="checkout-modal" role="dialog" aria-modal="true" aria-labelledby="checkout-title">
+                <button class="close-button" onclick={closeCheckout} aria-label="Close checkout">×</button>
+                <span class="modal-icon"><lightning-icon icon-name="utility:payment_gateway" size="medium" alternative-text=""></lightning-icon></span>
+                <p class="eyebrow">ALMOST THERE</p>
+                <h2 id="checkout-title">Complete your booking</h2>
+                <p class="modal-copy">This demo simulates a payment result. No card or bank details are collected.</p>
+                <div class="checkout-summary">
+                    <span>{selectedTier.Name} · 1 ticket</span>
+                    <strong><lightning-formatted-number value={bookingTotal} format-style="currency"></lightning-formatted-number></strong>
+                </div>
+                <lightning-radio-group
+                    name="paymentMethod"
+                    label="Payment method"
+                    options={paymentMethodOptions}
+                    value={paymentMethod}
+                    type="button"
+                    onchange={handlePaymentMethod}>
+                </lightning-radio-group>
+                <template if:true={checkoutError}>
+                    <div class="inline-error">{checkoutError}</div>
+                </template>
+                <div class="modal-actions">
+                    <button class="secondary-button" onclick={simulateFailure} disabled={isBusy}>Simulate failed</button>
+                    <button class="checkout-button" onclick={completePayment} disabled={isBusy}>
+                        <template if:true={isBusy}><lightning-spinner alternative-text="Processing payment" size="small"></lightning-spinner></template>
+                        <template if:false={isBusy}>Pay securely</template>
+                    </button>
+                </div>
+            </div>
+        </section>
+    </template>
+</template>

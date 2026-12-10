@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <actionCalls>
+        <name>Send_Confirmation_With_Ticket_QR</name>
+        <label>Send Confirmation with Ticket QR</label>
+        <locationX>176</locationX>
+        <locationY>176</locationY>
+        <actionName>EpicEventzEmailNotificationService</actionName>
+        <actionType>apex</actionType>
+        <flowTransactionModel>CurrentTransaction</flowTransactionModel>
+        <inputParameters>
+            <name>recordId</name>
+            <value>
+                <elementReference>$Record.Id</elementReference>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>notificationType</name>
+            <value>
+                <stringValue>TICKET_CONFIRMED</stringValue>
+            </value>
+        </inputParameters>
+        <nameSegment>EpicEventzEmailNotificationService</nameSegment>
+    </actionCalls>
+    <apiVersion>60.0</apiVersion>
+    <environments>Default</environments>
+    <interviewLabel>EpicEventz Ticket Confirmation QR Email {!$Flow.CurrentDateTime}</interviewLabel>
+    <label>EpicEventz Ticket Confirmation QR Email</label>
+    <processType>AutoLaunchedFlow</processType>
+    <start>
+        <locationX>176</locationX>
+        <locationY>50</locationY>
+        <connector>
+            <targetReference>Send_Confirmation_With_Ticket_QR</targetReference>
+        </connector>
+        <object>Ticket__c</object>
+        <recordTriggerType>Create</recordTriggerType>
+        <triggerType>RecordAfterSave</triggerType>
+    </start>
+    <status>Active</status>
+</Flow>

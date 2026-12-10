@@ -1,0 +1,63 @@
+<template>
+    <div class="detail-shell">
+        <button class="back-link" onclick={goBack}><span>←</span> Back to events</button>
+        <template if:true={loading}>
+            <div class="loading-panel"><lightning-spinner alternative-text="Loading event details"></lightning-spinner></div>
+        </template>
+        <template if:true={errorMessage}>
+            <div class="error-card" role="alert">{errorMessage}</div>
+        </template>
+        <template if:true={eventRecord}>
+            <section class={heroClass}>
+                <div class="hero-overlay"></div>
+                <div class="hero-content">
+                    <span class="category-pill">{eventRecord.Event_Category__c}</span>
+                    <h1>{eventRecord.Name}</h1>
+                    <p class="hero-location">
+                        <lightning-icon icon-name="utility:location" size="x-small" alternative-text=""></lightning-icon>
+                        {cityLabel}
+                    </p>
+                </div>
+                <div class="event-date-card">
+                    <span class="date-month">{dateMonth}</span>
+                    <strong>{dateDay}</strong>
+                    <span>{dateWeekday}</span>
+                </div>
+            </section>
+
+            <div class="detail-grid">
+                <section class="about-card">
+                    <div class="about-heading">
+                        <div>
+                            <p class="eyebrow">THE EXPERIENCE</p>
+                            <h2>About this event</h2>
+                        </div>
+                        <span class="status-pill">{eventRecord.Status__c}</span>
+                    </div>
+                    <p class="description">{description}</p>
+                    <div class="event-facts">
+                        <div class="fact">
+                            <span class="fact-icon"><lightning-icon icon-name="utility:event" size="small" alternative-text=""></lightning-icon></span>
+                            <div><small>DATE & TIME</small><strong>{dateTimeLabel}</strong></div>
+                        </div>
+                        <div class="fact">
+                            <span class="fact-icon"><lightning-icon icon-name="utility:location" size="small" alternative-text=""></lightning-icon></span>
+                            <div><small>VENUE</small><strong>{venueName}</strong><span>{cityLabel}</span></div>
+                        </div>
+                        <div class="fact">
+                            <span class="fact-icon"><lightning-icon icon-name="utility:groups" size="small" alternative-text=""></lightning-icon></span>
+                            <div><small>AVAILABLE</small><strong>{availableLabel}</strong></div>
+                        </div>
+                    </div>
+                </section>
+
+                <c-epic-eventz-booking
+                    event-id={eventId}
+                    attendee-id={attendeeId}
+                    ticket-types={ticketTypes}
+                    onbookingcomplete={handleBookingComplete}>
+                </c-epic-eventz-booking>
+            </div>
+        </template>
+    </div>
+</template>

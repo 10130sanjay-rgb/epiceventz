@@ -1,0 +1,240 @@
+<template>
+    <div class="app-shell">
+        <header class={topbarClass}>
+            <a class="brand" href="javascript:void(0)" onclick={showHome}>
+                <span class="brand-mark">EZ</span>
+                <span class="brand-name">EpicEventz</span>
+            </a>
+            <div class="experience-switch" role="group" aria-label="Choose experience">
+                <button class={attendeeModeClass} data-mode="attendee" aria-pressed={isAttendeeExperience} onclick={handleExperienceChange}>
+                    Attendee Portal
+                </button>
+                <button class={organizerModeClass} data-mode="organizer" aria-pressed={isOrganizerExperience} onclick={handleExperienceChange}>
+                    Organizer Control Centre
+                </button>
+            </div>
+            <template if:true={isOrganizerExperience}>
+                <div class="organizer-search">
+                    <lightning-input
+                        type="search"
+                        variant="label-hidden"
+                        label="Search organizer dashboard"
+                        placeholder="Search events, attendees, tickets..."
+                        value={organizerSearchTerm}
+                        onchange={handleOrganizerSearch}>
+                    </lightning-input>
+                </div>
+            </template>
+            <div class="profile-menu-wrapper">
+                <button
+                    class="profile-chip"
+                    type="button"
+                    aria-haspopup="true"
+                    aria-expanded={isProfileMenuOpen}
+                    onclick={toggleProfileMenu}>
+                    <span class="avatar">{avatarInitial}</span>
+                    <span class="profile-name">{profileName}</span>
+                    <lightning-icon icon-name="utility:chevrondown" size="xx-small" alternative-text=""></lightning-icon>
+                </button>
+                <template if:true={isProfileMenuOpen}>
+                    <div class="profile-menu" role="menu">
+                        <button class="profile-menu-item" type="button" role="menuitem" onclick={openAttendeeSignIn}>
+                            <lightning-icon icon-name="utility:user" size="x-small" alternative-text=""></lightning-icon>
+                            <span>Switch Attendee / Sign In with Email</span>
+                        </button>
+                        <button class="profile-menu-item profile-menu-logout" type="button" role="menuitem" onclick={logoutFromSalesforce}>
+                            <lightning-icon icon-name="utility:logout" size="x-small" alternative-text=""></lightning-icon>
+                            <span>Log Out of Salesforce</span>
+                        </button>
+                    </div>
+                </template>
+            </div>
+        </header>
+
+        <template if:true={showNoAttendeeNotice}>
+            <div class="identity-note" role="status">
+                Add an email address to your Salesforce user profile to automatically create an attendee profile for bookings and tickets.
+            </div>
+        </template>
+        <template if:true={loadError}>
+            <div class="identity-note identity-error" role="alert">{loadError}</div>
+        </template>
+
+        <template if:true={isOrganizerExperience}>
+            <div class="organizer-layout">
+                <aside class="organizer-sidebar">
+                    <p class="sidebar-label">WORKSPACE</p>
+                    <nav class="organizer-sidebar-nav" aria-label="Organizer navigation">
+                        <template for:each={navigationItems} for:item="item">
+                            <button key={item.view} class={item.cssClass} data-view={item.view} onclick={handleNavigation}>
+                                <template if:true={item.isDashboardIcon}>
+                                    <svg class="dashboard-nav-icon" viewBox="0 0 20 20" aria-hidden="true">
+                                        <rect x="2.25" y="2.25" width="6.25" height="6.25" rx="1.25"></rect>
+                                        <rect x="11.5" y="2.25" width="6.25" height="6.25" rx="1.25"></rect>
+                                        <rect x="2.25" y="11.5" width="6.25" height="6.25" rx="1.25"></rect>
+                                        <rect x="11.5" y="11.5" width="6.25" height="6.25" rx="1.25"></rect>
+                                    </svg>
+                                </template>
+                                <template if:true={item.isTicketManagementIcon}>
+                                    <svg class="dashboard-nav-icon ticket-nav-icon" viewBox="0 0 20 20" aria-hidden="true">
+                                        <path d="M3 5.25h14v3a2.1 2.1 0 0 0 0 4.2v3H3v-3a2.1 2.1 0 0 0 0-4.2v-3Z"></path>
+                                        <path d="M12.25 6.8v1.1m0 1.65v1.1m0 1.65v.9"></path>
+                                    </svg>
+                                </template>
+                                <template if:true={item.isBookingManagementIcon}>
+                                    <svg class="dashboard-nav-icon booking-nav-icon" viewBox="0 0 20 20" aria-hidden="true">
+                                        <rect x="3" y="4.25" width="14" height="13" rx="2"></rect>
+                                        <path d="M6.25 2.75v3m7.5-3v3M3 7.5h14m-9.75 3h2.5m-2.5 3h5.5"></path>
+                                    </svg>
+                                </template>
+                                <template if:true={item.isStandardIcon}>
+                                    <lightning-icon icon-name={item.icon} size="small" alternative-text=""></lightning-icon>
+                                </template>
+                                <span>{item.label}</span>
+                            </button>
+                        </template>
+                    </nav>
+                    <section class="sidebar-promo">
+                        <span class="promo-icon"><lightning-icon icon-name="utility:light_bulb" size="small" alternative-text=""></lightning-icon></span>
+                        <h2>Make Your Event A Big Success!</h2>
+                        <p>Bring your next big idea to life.</p>
+                        <button class="promo-button" data-view="createEvent" onclick={handleNavigation}>
+                            <lightning-icon icon-name="utility:add" size="x-small" alternative-text=""></lightning-icon>
+                            Create New Event
+                        </button>
+                    </section>
+                </aside>
+                <main class="page-content organizer-content">
+                    <template if:true={isDashboard}>
+                        <c-epic-eventz-organizer-dashboard
+                            active-tab="dashboard"
+                            open-create-event={openCreateEventOnLoad}
+                            search-term={organizerSearchTerm}
+                            oncreateeventclose={handleCreateEventClose}>
+                        </c-epic-eventz-organizer-dashboard>
+                    </template>
+                    <template if:true={isEventManagement}>
+                        <c-epic-eventz-organizer-dashboard
+                            active-tab="eventManagement"
+                            oncreateeventclose={handleCreateEventClose}>
+                        </c-epic-eventz-organizer-dashboard>
+                    </template>
+                    <template if:true={isBookingManagement}>
+                        <c-epic-eventz-organizer-dashboard active-tab="bookingManagement"></c-epic-eventz-organizer-dashboard>
+                    </template>
+                    <template if:true={isTicketManagement}>
+                        <c-epic-eventz-organizer-dashboard active-tab="ticketManagement"></c-epic-eventz-organizer-dashboard>
+                    </template>
+                    <template if:true={isRevenue}>
+                        <c-epic-eventz-organizer-dashboard
+                            active-tab="revenue"
+                            search-term={organizerSearchTerm}>
+                        </c-epic-eventz-organizer-dashboard>
+                    </template>
+                    <template if:true={isWaitlist}>
+                        <c-epic-eventz-waitlist></c-epic-eventz-waitlist>
+                    </template>
+                    <template if:true={isOrganizerCheckIn}>
+                        <c-epic-eventz-check-in mode="stats"></c-epic-eventz-check-in>
+                    </template>
+                </main>
+            </div>
+        </template>
+
+        <template if:false={isOrganizerExperience}>
+            <template if:true={isAttendeeExperience}>
+                <nav class="primary-nav" aria-label="Primary navigation">
+                    <template for:each={navigationItems} for:item="item">
+                        <button key={item.view} class={item.cssClass} data-view={item.view} onclick={handleNavigation}>
+                            <template if:true={item.isDashboardIcon}>
+                                <svg class="dashboard-nav-icon" viewBox="0 0 20 20" aria-hidden="true">
+                                    <rect x="2.25" y="2.25" width="6.25" height="6.25" rx="1.25"></rect>
+                                    <rect x="11.5" y="2.25" width="6.25" height="6.25" rx="1.25"></rect>
+                                    <rect x="2.25" y="11.5" width="6.25" height="6.25" rx="1.25"></rect>
+                                    <rect x="11.5" y="11.5" width="6.25" height="6.25" rx="1.25"></rect>
+                                </svg>
+                            </template>
+                            <template if:false={item.isDashboardIcon}>
+                                <lightning-icon icon-name={item.icon} size="x-small" alternative-text=""></lightning-icon>
+                            </template>
+                            <span>{item.label}</span>
+                        </button>
+                    </template>
+                </nav>
+            </template>
+            <main class="page-content">
+                <template if:true={isHome}>
+                    <c-epic-eventz-home
+                        attendee-id={attendeeId}
+                        onselectevent={handleEventSelect}
+                        onviewevents={handleViewEvents}>
+                    </c-epic-eventz-home>
+                </template>
+                <template if:true={isDiscovery}>
+                    <c-epic-eventz-discovery
+                        attendee-id={attendeeId}
+                        category-filter={selectedCategory}
+                        onselectevent={handleEventSelect}>
+                    </c-epic-eventz-discovery>
+                </template>
+                <template if:true={isEventDetails}>
+                    <c-epic-eventz-event-details
+                        event-id={selectedEventId}
+                        attendee-id={attendeeId}
+                        onback={handleBackToDiscovery}
+                        onbookingcomplete={handleBookingComplete}>
+                    </c-epic-eventz-event-details>
+                </template>
+                <template if:true={isMyBookings}>
+                    <c-epic-eventz-my-bookings attendee-id={attendeeId} view-mode="bookings"></c-epic-eventz-my-bookings>
+                </template>
+                <template if:true={isMyTickets}>
+                    <c-epic-eventz-my-bookings attendee-id={attendeeId} view-mode="tickets"></c-epic-eventz-my-bookings>
+                </template>
+                <template if:true={isSupport}>
+                    <c-epic-eventz-support attendee-id={attendeeId}></c-epic-eventz-support>
+                </template>
+            </main>
+            <footer class="footer">EpicEventz <span>•</span> Make the moment memorable.</footer>
+        </template>
+    </div>
+
+    <template if:true={isAttendeeSignInOpen}>
+        <section class="modal-backdrop" role="presentation" onclick={handleModalBackdropClick}>
+            <div class="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title" onclick={stopModalClick}>
+                <button class="modal-close" type="button" aria-label="Close" onclick={closeAttendeeSignIn}>×</button>
+                <p class="modal-eyebrow">ATTENDEE PROFILE</p>
+                <h2 id="profile-modal-title">Switch attendee</h2>
+                <p class="modal-copy">Use the email connected to your EpicEventz attendee profile, or create one with your name and email.</p>
+                <form onsubmit={submitAttendeeSignIn}>
+                    <lightning-input
+                        name="fullName"
+                        type="text"
+                        label="Full Name"
+                        value={signInName}
+                        required
+                        onchange={handleSignInNameChange}>
+                    </lightning-input>
+                    <lightning-input
+                        name="email"
+                        type="email"
+                        label="Email Address"
+                        value={signInEmail}
+                        required
+                        onchange={handleSignInEmailChange}>
+                    </lightning-input>
+                    <template if:true={signInError}>
+                        <div class="sign-in-error" role="alert">{signInError}</div>
+                    </template>
+                    <div class="modal-actions">
+                        <button class="modal-cancel" type="button" onclick={closeAttendeeSignIn}>Cancel</button>
+                        <button class="modal-submit" type="submit" disabled={isSigningIn}>
+                            <template if:true={isSigningIn}>Switching…</template>
+                            <template if:false={isSigningIn}>Continue</template>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </template>
+</template>

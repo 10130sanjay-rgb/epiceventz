@@ -1,0 +1,37 @@
+<template>
+    <section class="support-hero">
+        <div class="hero-icon"><lightning-icon icon-name="utility:help" size="medium" alternative-text=""></lightning-icon></div>
+        <p class="eyebrow">WE’RE HERE TO HELP</p>
+        <h1>What can we help with?</h1>
+        <p>Ask a quick question about events, waitlists, refunds, or your ticket.</p>
+    </section>
+    <section class="support-layout">
+        <div class="question-panel">
+            <h2>Ask EpicEventz Support</h2>
+            <p class="panel-copy">Get an instant answer from our event support assistant.</p>
+            <div class="ask-row">
+                <lightning-input type="text" label="Your question" variant="label-hidden" placeholder="How do waitlist offers work?" value={question} onchange={handleQuestionChange} onkeyup={handleKeyup}></lightning-input>
+                <button class="ask-button" onclick={askQuestion} disabled={loading}>
+                    <template if:true={loading}><lightning-spinner alternative-text="Thinking" size="small"></lightning-spinner></template>
+                    <template if:false={loading}>Ask <span>→</span></template>
+                </button>
+            </div>
+            <template if:true={answer}>
+                <div class="answer-card" role="status">
+                    <span class="assistant-avatar">EZ</span>
+                    <div><small>EPICEVENTZ ASSISTANT</small><p>{answer}</p></div>
+                </div>
+            </template>
+        </div>
+        <aside class="topics-panel">
+            <p class="eyebrow">POPULAR TOPICS</p>
+            <template for:each={topics} for:item="topic">
+                <button key={topic.question} class="topic-button" data-question={topic.question} onclick={chooseTopic}>
+                    <span class="topic-icon"><lightning-icon icon-name={topic.icon} size="x-small" alternative-text=""></lightning-icon></span>
+                    <span>{topic.label}</span>
+                    <span class="topic-arrow">→</span>
+                </button>
+            </template>
+        </aside>
+    </section>
+</template>

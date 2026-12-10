@@ -1,0 +1,29 @@
+public class EpicEventzOrganizerDashboardData {
+    @AuraEnabled public List<Event__c> events { get; set; }
+    @AuraEnabled public Event__c selectedEvent { get; set; }
+    @AuraEnabled public Id selectedEventId { get; set; }
+    @AuraEnabled public Boolean allEvents { get; set; }
+    @AuraEnabled public EpicEventzRevenueIntelligence revenue { get; set; }
+    @AuraEnabled public List<Ticket_Type__c> lowInventory { get; set; }
+    @AuraEnabled public List<Ticket_Type__c> ticketTypes { get; set; }
+    @AuraEnabled public List<Event_Expense__c> eventExpenses { get; set; }
+    @AuraEnabled public List<Booking__c> eventBookings { get; set; }
+    @AuraEnabled public Integer waitlistCount { get; set; }
+    @AuraEnabled public List<Booking__c> atRiskBookings { get; set; }
+    @AuraEnabled public List<Waitlist__c> waitlistEntries { get; set; }
+    @AuraEnabled public Integer totalBookings { get; set; }
+    @AuraEnabled public Integer checkedInTickets { get; set; }
+    @AuraEnabled public Integer totalTickets { get; set; }
+    @AuraEnabled public Decimal checkInPercentage { get; set; }
+    @AuraEnabled public Decimal bookingTrendPercent { get; set; }
+    @AuraEnabled public Decimal ticketTrendPercent { get; set; }
+    @AuraEnabled public Decimal revenueTrendPercent { get; set; }
+    @AuraEnabled public List<String> dailyLabels { get; set; }
+    @AuraEnabled public List<Integer> dailyBookings { get; set; }
+    @AuraEnabled public List<Integer> dailyCheckIns { get; set; }
+    @AuraEnabled public List<Integer> dailyTicketSales { get; set; }
+    @AuraEnabled public List<String> categoryLabels { get; set; }
+    @AuraEnabled public List<Integer> categoryCounts { get; set; }
+    @AuraEnabled public List<Booking__c> recentBookings { get; set; }
+    @AuraEnabled public List<Id> checkedInBookingIds { get; set; }
+}

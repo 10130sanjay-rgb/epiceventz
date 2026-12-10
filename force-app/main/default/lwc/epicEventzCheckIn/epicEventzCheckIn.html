@@ -1,0 +1,165 @@
+<template>
+    <div class="page-heading">
+        <div>
+            <p class="eyebrow">{pageEyebrow}</p>
+            <h1>{pageTitle}</h1>
+            <p class="subtitle">{pageSubtitle}</p>
+        </div>
+        <button class="refresh-button" onclick={refreshCurrentEvent}>
+            <lightning-icon icon-name="utility:refresh" size="x-small" alternative-text="Refresh"></lightning-icon> Refresh
+        </button>
+    </div>
+
+    <template if:true={isScannerMode}>
+        <div class="scanner-layout">
+            <section class="scanner-panel">
+                <div class="panel-heading">
+                    <div><p class="eyebrow">ENTRY DESK</p><h2>Verify a ticket</h2></div>
+                    <span class="scanner-live"><span></span> LIVE</span>
+                </div>
+                <lightning-combobox
+                    label="Event"
+                    value={selectedEventId}
+                    options={eventOptions}
+                    onchange={handleEventChange}
+                    placeholder="Choose an event">
+                </lightning-combobox>
+
+                <div class="scanner-visual">
+                    <div class="scan-frame">
+                        <span class="corner corner-tl"></span><span class="corner corner-tr"></span>
+                        <span class="corner corner-bl"></span><span class="corner corner-br"></span>
+                        <lightning-icon icon-name="utility:scan" size="large" alternative-text="Scan QR"></lightning-icon>
+                        <div class="scan-line"></div>
+                    </div>
+                    <p>Point the camera at a ticket QR</p>
+                    <small>Camera scanning is simulated here. Use a quick-scan sample or enter a QR token.</small>
+                </div>
+
+                <div class="manual-entry">
+                    <lightning-input
+                        type="text"
+                        label="Manual token verification"
+                        value={qrToken}
+                        placeholder="EPZ-2026-XXXXX"
+                        onchange={handleTokenChange}
+                        onkeyup={handleTokenKeyup}>
+                    </lightning-input>
+                    <button class="verify-button" onclick={verifyToken} disabled={isBusy}>Verify & check in</button>
+                </div>
+                <template if:true={statusMessage}>
+                    <div class={statusCardClass} role="status">
+                        <span class="status-card-icon"><lightning-icon icon-name={statusIcon} size="small" alternative-text=""></lightning-icon></span>
+                        <div><strong>{statusTitle}</strong><p>{statusMessage}</p></div>
+                    </div>
+                </template>
+            </section>
+
+            <section class="stats-column">
+                <article class="stats-panel">
+                    <div class="panel-heading">
+                        <div><p class="eyebrow">ATTENDANCE SNAPSHOT</p><h2>Live check-in stats</h2></div>
+                        <span class="live-pulse"></span>
+                    </div>
+                    <div class="attendance-ring" style={ringStyle}>
+                        <div class="ring-inner"><strong>{stats.checkInPercentage}%</strong><small>checked in</small></div>
+                    </div>
+                    <div class="stats-counts">
+                        <div><span class="legend-dot checked"></span><small>Checked in</small><strong>{stats.checkedIn}</strong></div>
+                        <div><span class="legend-dot waiting"></span><small>Not checked in</small><strong>{stats.notCheckedIn}</strong></div>
+                        <div><span class="legend-dot total"></span><small>Total tickets</small><strong>{stats.totalTickets}</strong></div>
+                    </div>
+                </article>
+                <article class="quickscan-panel">
+                    <div class="panel-heading">
+                        <div><p class="eyebrow">DEMO SCANNER</p><h2>Quick-scan a ticket</h2></div>
+                    </div>
+                    <template if:true={hasSamples}>
+                        <div class="sample-list">
+                            <template for:each={samples} for:item="ticket">
+                                <button key={ticket.Id} class="sample-ticket" data-token={ticket.QR_Token__c} onclick={quickScan}>
+                                    <span class="sample-qr"><lightning-icon icon-name="utility:scan" size="x-small" alternative-text=""></lightning-icon></span>
+                                    <span><strong>{ticket.Attendee__r.Name}</strong><small>{ticket.QR_Token__c}</small></span>
+                                    <span class="sample-arrow">→</span>
+                                </button>
+                            </template>
+                        </div>
+                    </template>
+                    <template if:false={hasSamples}>
+                        <div class="empty-note">No unchecked confirmed tickets for this event.</div>
+                    </template>
+                </article>
+            </section>
+        </div>
+    </template>
+
+    <template if:true={isStatsMode}>
+        <section class="monitor-panel">
+            <lightning-combobox
+                label="Event"
+                value={selectedEventId}
+                options={eventOptions}
+                onchange={handleEventChange}
+                placeholder="Choose an event">
+            </lightning-combobox>
+            <span class="monitor-live"><span class="live-pulse"></span> LIVE · AUTO-REFRESH</span>
+            <template if:true={statusMessage}>
+                <div class={statusCardClass} role="status">
+                    <span class="status-card-icon"><lightning-icon icon-name={statusIcon} size="small" alternative-text=""></lightning-icon></span>
+                    <div><strong>{statusTitle}</strong><p>{statusMessage}</p></div>
+                </div>
+            </template>
+            <div class="monitor-layout">
+                <article class="stats-panel monitor-stats">
+                    <div class="panel-heading">
+                        <div><p class="eyebrow">ATTENDANCE SNAPSHOT</p><h2>Live check-in stats</h2></div>
+                        <span class="live-pulse"></span>
+                    </div>
+                    <div class="attendance-ring" style={ringStyle}>
+                        <div class="ring-inner"><strong>{stats.checkInPercentage}%</strong><small>checked in</small></div>
+                    </div>
+                    <div class="stats-counts">
+                        <div><span class="legend-dot checked"></span><small>Checked in</small><strong>{stats.checkedIn}</strong></div>
+                        <div><span class="legend-dot waiting"></span><small>Not checked in</small><strong>{stats.notCheckedIn}</strong></div>
+                        <div><span class="legend-dot total"></span><small>Total tickets</small><strong>{stats.totalTickets}</strong></div>
+                    </div>
+                </article>
+                <article class="recent-panel">
+                    <div class="panel-heading">
+                        <div><p class="eyebrow">LATEST ACTIVITY</p><h2>Recent check-ins</h2></div>
+                        <span class="count-pill">{recentCheckInCount}</span>
+                    </div>
+                    <template if:true={hasRecentCheckIns}>
+                        <div class="recent-table-wrap">
+                            <table class="recent-table">
+                                <thead>
+                                    <tr><th>Attendee</th><th>Checked in</th></tr>
+                                </thead>
+                                <tbody>
+                                    <template for:each={recentCheckIns} for:item="ticket">
+                                        <tr key={ticket.Id}>
+                                            <td><strong>{ticket.Attendee__r.Name}</strong></td>
+                                            <td>
+                                                <lightning-formatted-date-time
+                                                    value={ticket.Checked_In_At__c}
+                                                    year="numeric"
+                                                    month="short"
+                                                    day="2-digit"
+                                                    hour="2-digit"
+                                                    minute="2-digit">
+                                                </lightning-formatted-date-time>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </template>
+                    <template if:false={hasRecentCheckIns}>
+                        <div class="empty-note">No attendees have checked in for this event yet.</div>
+                    </template>
+                </article>
+            </div>
+        </section>
+    </template>
+</template>

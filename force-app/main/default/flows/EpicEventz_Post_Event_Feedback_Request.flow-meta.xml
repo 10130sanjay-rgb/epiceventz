@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <actionCalls>
+        <name>Send_Post_Event_Feedback_Request</name>
+        <label>Send Post Event Feedback Request</label>
+        <locationX>176</locationX>
+        <locationY>176</locationY>
+        <actionName>EpicEventzEmailNotificationService</actionName>
+        <actionType>apex</actionType>
+        <flowTransactionModel>CurrentTransaction</flowTransactionModel>
+        <inputParameters>
+            <name>recordId</name>
+            <value>
+                <elementReference>$Record.Id</elementReference>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>notificationType</name>
+            <value>
+                <stringValue>POST_EVENT_FEEDBACK</stringValue>
+            </value>
+        </inputParameters>
+        <nameSegment>EpicEventzEmailNotificationService</nameSegment>
+    </actionCalls>
+    <apiVersion>60.0</apiVersion>
+    <environments>Default</environments>
+    <interviewLabel>EpicEventz Post Event Feedback Request {!$Flow.CurrentDateTime}</interviewLabel>
+    <label>EpicEventz Post Event Feedback Request</label>
+    <processType>AutoLaunchedFlow</processType>
+    <start>
+        <locationX>176</locationX>
+        <locationY>50</locationY>
+        <connector>
+            <targetReference>Send_Post_Event_Feedback_Request</targetReference>
+        </connector>
+        <doesRequireRecordChangedToMeetCriteria>true</doesRequireRecordChangedToMeetCriteria>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>Check_In_Status__c</field>
+            <operator>EqualTo</operator>
+            <value>
+                <stringValue>Checked In</stringValue>
+            </value>
+        </filters>
+        <object>Ticket__c</object>
+        <recordTriggerType>Update</recordTriggerType>
+        <triggerType>RecordAfterSave</triggerType>
+    </start>
+    <status>Active</status>
+</Flow>

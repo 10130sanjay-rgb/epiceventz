@@ -1,0 +1,69 @@
+<template>
+    <section class="discovery-header">
+        <div>
+            <p class="eyebrow">THE GOOD STUFF IS HAPPENING</p>
+            <h1>Explore events</h1>
+            <p class="subtitle">Make room in your calendar for something memorable.</p>
+        </div>
+        <div class="results-note"><span class="live-dot"></span> Published experiences</div>
+    </section>
+
+    <section class="filters-card">
+        <div class="category-pills" role="group" aria-label="Filter by category">
+            <button class={allCategoryClass} data-category="" onclick={handleCategory}>All events</button>
+            <template for:each={categories} for:item="category">
+                <button key={category} class={category.cssClass} data-category={category.name} onclick={handleCategory}>
+                    {category.name}
+                </button>
+            </template>
+        </div>
+        <div class="filter-fields">
+            <lightning-input type="search" label="City" placeholder="Try Pune, Mumbai..." value={city} onchange={handleCityChange}></lightning-input>
+            <lightning-input type="number" label="Maximum price" placeholder="Any price" min="0" formatter="currency" value={maxPrice} onchange={handlePriceChange}></lightning-input>
+            <button class="clear-button" onclick={clearFilters}>Clear filters</button>
+        </div>
+    </section>
+
+    <div class="results-heading">
+        <h2>{resultsLabel}</h2>
+        <template if:true={loading}><span class="loading-copy">Finding your next favorite...</span></template>
+    </div>
+    <template if:true={errorMessage}>
+        <div class="message error-message" role="alert">{errorMessage}</div>
+    </template>
+    <template if:true={hasEvents}>
+        <div class="event-grid">
+            <template for:each={events} for:item="event">
+                <article key={event.Id} class="event-card">
+                    <button class={event.artClass} data-event-id={event.Id} onclick={selectEvent} aria-label={event.Name}>
+                        <span class="category-pill">{event.Event_Category__c}</span>
+                        <span class="art-symbol">{event.symbol}</span>
+                        <span class="art-date">{event.dateLabel}</span>
+                    </button>
+                    <div class="event-content">
+                        <div class="location-line">
+                            <lightning-icon icon-name="utility:location" size="xx-small" alternative-text=""></lightning-icon>
+                            <span>{event.cityLabel}</span>
+                        </div>
+                        <h3>{event.Name}</h3>
+                        <p class="description">{event.Description__c}</p>
+                        <div class="event-footer">
+                            <span class="starting-price">from <strong><lightning-formatted-number value={event.Base_Price__c} format-style="currency"></lightning-formatted-number></strong></span>
+                            <button class="details-button" data-event-id={event.Id} onclick={selectEvent}>View event <span>→</span></button>
+                        </div>
+                    </div>
+                </article>
+            </template>
+        </div>
+    </template>
+    <template if:false={hasEvents}>
+        <template if:false={loading}>
+            <div class="empty-state">
+                <span class="empty-icon"><lightning-icon icon-name="utility:search" size="medium" alternative-text=""></lightning-icon></span>
+                <h3>No events match those filters</h3>
+                <p>Try a different city or price range, or clear filters to see every published event.</p>
+                <button class="clear-button" onclick={clearFilters}>Clear filters</button>
+            </div>
+        </template>
+    </template>
+</template>

@@ -1,0 +1,85 @@
+<template>
+    <div class="page-heading">
+        <div>
+            <p class="eyebrow">KEEP THE QUEUE MOVING</p>
+            <h1>Inventory & waitlist</h1>
+            <p class="subtitle">See live ticket availability and manage time-sensitive offers.</p>
+            <p class="active-event">{activeEventSubtitle}</p>
+        </div>
+        <div class="heading-actions">
+            <lightning-combobox
+                class="event-selector"
+                label="Select event"
+                value={selectedEventId}
+                options={eventOptions}
+                onchange={handleEventChange}
+                disabled={loading}>
+            </lightning-combobox>
+            <button class="refresh-button" onclick={loadQueue} disabled={loading}>
+                <lightning-icon icon-name="utility:refresh" size="x-small" alternative-text="Refresh queue"></lightning-icon>
+                Refresh
+            </button>
+        </div>
+    </div>
+
+    <section class="summary-row">
+        <article class="summary-card"><span class="summary-icon inventory-icon"><lightning-icon icon-name="utility:ticket" size="small" alternative-text=""></lightning-icon></span><div><small>Ticket tiers</small><strong>{tierCount}</strong></div></article>
+        <article class="summary-card"><span class="summary-icon waiting-icon"><lightning-icon icon-name="utility:queue" size="small" alternative-text=""></lightning-icon></span><div><small>Waiting in queue</small><strong>{waitingCount}</strong></div></article>
+        <article class="summary-card"><span class="summary-icon offered-icon"><lightning-icon icon-name="utility:clock" size="small" alternative-text=""></lightning-icon></span><div><small>Offers active</small><strong>{offeredCount}</strong></div></article>
+    </section>
+
+    <template if:true={loading}>
+        <div class="loading-panel"><lightning-spinner alternative-text="Loading inventory and waitlist"></lightning-spinner></div>
+    </template>
+    <template if:true={errorMessage}>
+        <div class="error-message" role="alert">{errorMessage}</div>
+    </template>
+
+    <div class="queue-layout">
+        <section class="panel inventory-panel">
+            <div class="panel-heading">
+                <div><p class="eyebrow">LIVE INVENTORY</p><h2>Ticket tiers</h2></div>
+            </div>
+            <template if:true={hasTiers}>
+                <div class="tier-table">
+                    <template for:each={tiers} for:item="tier">
+                        <article key={tier.Id} class="tier-row">
+                            <span class={tier.iconClass}><lightning-icon icon-name="utility:ticket" size="small" alternative-text=""></lightning-icon></span>
+                            <div class="tier-info"><strong>{tier.Name}</strong><small>{tier.Event__r.Name}</small></div>
+                            <div class="tier-quantity"><strong>{tier.Available_Quantity__c}</strong><small>of {tier.Total_Quantity__c} left</small></div>
+                            <div class="stock-track"><span style={tier.barStyle}></span></div>
+                            <span class={tier.stockClass}>{tier.stockLabel}</span>
+                        </article>
+                    </template>
+                </div>
+            </template>
+            <template if:false={hasTiers}><div class="empty-note">No ticket tiers are available.</div></template>
+        </section>
+
+        <section class="panel queue-panel">
+            <div class="panel-heading">
+                <div><p class="eyebrow">QUEUE, IN ORDER</p><h2>Smart waitlist</h2></div>
+                <span class="count-pill">{queue.length}</span>
+            </div>
+            <template if:true={hasQueue}>
+                <div class="queue-list">
+                    <template for:each={queue} for:item="entry">
+                        <article key={entry.Id} class="queue-card">
+                            <div class="queue-position">{entry.Queue_Position__c}</div>
+                            <div class="queue-person">
+                                <strong>{entry.Attendee__r.Name}</strong>
+                                <small>{entry.Attendee__r.Email__c}</small>
+                            </div>
+                            <div class="queue-event"><strong>{entry.Event__r.Name}</strong><small>{entry.Ticket_Type__r.Name}</small></div>
+                            <span class={entry.statusClass}>{entry.Status__c}</span>
+                            <template if:true={entry.canExpire}>
+                                <button class="expire-button" data-entry-id={entry.Id} onclick={handleExpire} disabled={isBusy}>Expire offer</button>
+                            </template>
+                        </article>
+                    </template>
+                </div>
+            </template>
+            <template if:false={hasQueue}><div class="empty-note">The waitlist is clear. Sold-out ticket tiers will appear here as attendees join.</div></template>
+        </section>
+    </div>
+</template>

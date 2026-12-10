@@ -1,0 +1,93 @@
+<template>
+    <section class="hero">
+        <div class="hero-copy">
+            <p class="eyebrow">YOUR NEXT GREAT STORY STARTS HERE</p>
+            <h1>Discover experiences.<br />Create unforgettable memories.</h1>
+            <p class="hero-subtitle">Find your people, try something new, and make the time count.</p>
+            <button class="hero-cta" onclick={openExplore}>
+                Explore events <lightning-icon icon-name="utility:arrowright" size="x-small" alternative-text=""></lightning-icon>
+            </button>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+            <div class="art-orbit orbit-one"></div>
+            <div class="art-orbit orbit-two"></div>
+            <div class="art-center"><lightning-icon icon-name="utility:favorite" size="large" alternative-text=""></lightning-icon></div>
+            <span class="art-spark spark-one"></span>
+            <span class="art-spark spark-two"></span>
+            <span class="art-spark spark-three"></span>
+        </div>
+        <div class="hero-footnote"><span class="live-dot"></span> A little more extraordinary, every day</div>
+    </section>
+
+    <section class="section-block">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">FIND YOUR KIND OF EVENT</p>
+                <h2>Explore by category</h2>
+            </div>
+            <button class="text-link" onclick={openExplore}>See all events <span>→</span></button>
+        </div>
+        <div class="category-row">
+            <template for:each={categories} for:item="category">
+                <button key={category.name} class={category.cssClass} data-category={category.name} onclick={handleCategory}>
+                    <lightning-icon icon-name={category.icon} size="small" alternative-text=""></lightning-icon>
+                    <span>{category.name}</span>
+                </button>
+            </template>
+        </div>
+    </section>
+
+    <section class="section-block recommendations">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">CURATED FOR YOU</p>
+                <h2>Recommended For You</h2>
+                <p class="section-copy">A few experiences that feel like your kind of thing.</p>
+            </div>
+            <button class="text-link" onclick={openExplore}>Explore more <span>→</span></button>
+        </div>
+        <template if:true={loading}>
+            <div class="loading-state"><lightning-spinner alternative-text="Loading recommendations" size="small"></lightning-spinner></div>
+        </template>
+        <template if:true={errorMessage}>
+            <div class="empty-state">{errorMessage}</div>
+        </template>
+        <template if:true={hasRecommendations}>
+            <div class="recommendation-grid">
+                <template for:each={recommendations} for:item="item">
+                    <article key={item.eventRecord.Id} class="recommendation-card">
+                        <button class={item.artClass} data-event-id={item.eventRecord.Id} onclick={selectEvent} aria-label={item.eventRecord.Name}>
+                            <span class="category-pill">{item.eventRecord.Event_Category__c}</span>
+                            <span class="score-pill"><lightning-icon icon-name="utility:favorite" size="xx-small" alternative-text=""></lightning-icon> {item.matchScore}% match</span>
+                            <span class="art-symbol">{item.symbol}</span>
+                        </button>
+                        <div class="card-content">
+                            <div class="card-meta">
+                                <span>{item.dateLabel}</span>
+                                <span>{item.cityLabel}</span>
+                            </div>
+                            <h3>{item.eventRecord.Name}</h3>
+                            <p class="card-description">{item.eventRecord.Description__c}</p>
+                            <div class="badge-row">
+                                <template for:each={item.reasonBadges} for:item="badge">
+                                    <span key={badge} class="reason-badge">{badge}</span>
+                                </template>
+                            </div>
+                            <div class="card-bottom">
+                                <span class="price"><lightning-formatted-number value={item.eventRecord.Base_Price__c} format-style="currency"></lightning-formatted-number><small> from</small></span>
+                                <button class="round-arrow" data-event-id={item.eventRecord.Id} onclick={selectEvent} aria-label="View event">→</button>
+                            </div>
+                        </div>
+                    </article>
+                </template>
+            </div>
+        </template>
+        <template if:false={hasRecommendations}>
+            <template if:false={loading}>
+                <template if:false={errorMessage}>
+                    <div class="empty-state">No published events yet. Check back soon for something unforgettable.</div>
+                </template>
+            </template>
+        </template>
+    </section>
+</template>

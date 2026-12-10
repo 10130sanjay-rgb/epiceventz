@@ -1,0 +1,146 @@
+<template>
+    <div class="page-heading">
+        <div>
+            <p class="eyebrow">{headingEyebrow}</p>
+            <h1>{heading}</h1>
+            <p class="subtitle">{subtitle}</p>
+        </div>
+        <button class="refresh-button" onclick={loadData} title="Refresh">
+            <lightning-icon icon-name="utility:refresh" size="x-small" alternative-text="Refresh"></lightning-icon>
+        </button>
+    </div>
+
+    <template if:true={loading}>
+        <div class="loading-panel"><lightning-spinner alternative-text="Loading your EpicEventz details"></lightning-spinner></div>
+    </template>
+    <template if:true={errorMessage}>
+        <div class="error-message" role="alert">{errorMessage}</div>
+    </template>
+
+    <template if:true={showBookings}>
+        <section class="content-section">
+            <div class="section-title"><h2>Upcoming & recent bookings</h2><span class="count-pill">{bookingCount}</span></div>
+            <template if:true={hasBookings}>
+                <div class="booking-list">
+                    <template for:each={bookings} for:item="booking">
+                        <article key={booking.Id} class="booking-card">
+                            <div class="booking-icon"><lightning-icon icon-name="utility:event" size="small" alternative-text=""></lightning-icon></div>
+                            <div class="booking-main">
+                                <div class="booking-title-row">
+                                    <h3>{booking.Event__r.Name}</h3>
+                                    <span class={booking.statusClass}>{booking.Booking_Status__c}</span>
+                                </div>
+                                <p>{booking.Ticket_Type__r.Name} <span>·</span> {booking.Quantity__c} ticket(s)</p>
+                                <div class="booking-meta">
+                                    <span>{booking.dateLabel}</span>
+                                    <span>Ref. {booking.Booking_Reference__c}</span>
+                                    <span class="risk-label">Risk: {booking.Risk_Level__c}</span>
+                                </div>
+                            </div>
+                            <div class="booking-price">
+                                <strong><lightning-formatted-number value={booking.Total_Amount__c} format-style="currency"></lightning-formatted-number></strong>
+                                <template if:true={booking.canCancel}>
+                                    <button class="quiet-action" data-booking-id={booking.Id} onclick={cancelBooking}>Cancel</button>
+                                </template>
+                                <template if:true={booking.canReview}>
+                                    <button class="review-button" data-event-id={booking.Event__c} onclick={openFeedback}>Leave feedback</button>
+                                </template>
+                            </div>
+                        </article>
+                    </template>
+                </div>
+            </template>
+            <template if:false={hasBookings}>
+                <div class="empty-card">
+                    <span class="empty-icon"><lightning-icon icon-name="utility:ticket" size="medium" alternative-text=""></lightning-icon></span>
+                    <h3>Your next favorite memory is waiting</h3>
+                    <p>Your bookings will appear here after you reserve a ticket.</p>
+                </div>
+            </template>
+        </section>
+
+        <section class="content-section">
+            <div class="section-title"><h2>Smart waitlist offers</h2><span class="count-pill">{waitlistCount}</span></div>
+            <template if:true={hasWaitlistEntries}>
+                <div class="waitlist-list">
+                    <template for:each={waitlistEntries} for:item="entry">
+                        <article key={entry.Id} class="waitlist-card">
+                            <div class="queue-number">{entry.Queue_Position__c}</div>
+                            <div class="waitlist-main">
+                                <h3>{entry.Event__r.Name}</h3>
+                                <p>{entry.Ticket_Type__r.Name} <span>·</span> Queue position {entry.Queue_Position__c}</p>
+                                <template if:true={entry.expiryLabel}><small>{entry.expiryLabel}</small></template>
+                            </div>
+                            <span class={entry.statusClass}>{entry.Status__c}</span>
+                            <template if:true={entry.canClaim}>
+                                <button class="claim-button" data-entry-id={entry.Id} onclick={claimOffer}>Claim Offered Ticket</button>
+                            </template>
+                            <template if:true={entry.canExpire}>
+                                <button class="quiet-action" data-entry-id={entry.Id} onclick={expireOffer}>Decline offer</button>
+                            </template>
+                        </article>
+                    </template>
+                </div>
+            </template>
+            <template if:false={hasWaitlistEntries}>
+                <div class="empty-compact">You have no active waitlist entries.</div>
+            </template>
+        </section>
+    </template>
+
+    <template if:true={showTickets}>
+        <section class="content-section">
+            <div class="section-title"><h2>My Digital Tickets</h2><span class="count-pill">{ticketCount}</span></div>
+            <template if:true={hasTickets}>
+                <div class="ticket-grid">
+                    <template for:each={tickets} for:item="ticket">
+                        <article key={ticket.Id} class="digital-pass">
+                            <div class="pass-top">
+                                <div>
+                                    <p class="eyebrow">EPICEVENTZ · ADMIT ONE</p>
+                                    <h3>{ticket.Event__r.Name}</h3>
+                                </div>
+                                <span class={ticket.checkInClass}>{ticket.Check_In_Status__c}</span>
+                            </div>
+                            <div class="pass-divider"><span></span><span></span></div>
+                            <div class="pass-bottom">
+                                <div>
+                                    <small>QR TOKEN</small>
+                                    <strong>{ticket.QR_Token__c}</strong>
+                                    <span class="pass-caption">Present this pass at the entrance</span>
+                                </div>
+                                <div class="qr-pattern" role="img" aria-label="Decorative QR code pattern">
+                                    <span class="qr-eye qr-eye-one"></span><span class="qr-eye qr-eye-two"></span><span class="qr-eye qr-eye-three"></span>
+                                </div>
+                            </div>
+                        </article>
+                    </template>
+                </div>
+            </template>
+            <template if:false={hasTickets}>
+                <div class="empty-card">
+                    <span class="empty-icon"><lightning-icon icon-name="utility:scan" size="medium" alternative-text=""></lightning-icon></span>
+                    <h3>No digital tickets yet</h3>
+                    <p>Tickets appear here after a payment succeeds.</p>
+                </div>
+            </template>
+        </section>
+    </template>
+
+    <template if:true={showFeedbackModal}>
+        <section class="modal-backdrop" role="presentation">
+            <div class="feedback-modal" role="dialog" aria-modal="true" aria-labelledby="feedback-title">
+                <button class="close-button" onclick={closeFeedback} aria-label="Close feedback">×</button>
+                <span class="modal-icon"><lightning-icon icon-name="utility:feedback" size="medium" alternative-text=""></lightning-icon></span>
+                <p class="eyebrow">TELL US HOW IT WENT</p>
+                <h2 id="feedback-title">Share your experience</h2>
+                <lightning-combobox name="rating" label="Your rating" value={rating} options={ratingOptions} onchange={handleRatingChange}></lightning-combobox>
+                <lightning-textarea name="comments" label="Comments (optional)" value={comments} onchange={handleCommentsChange}></lightning-textarea>
+                <div class="modal-actions">
+                    <button class="quiet-action" onclick={closeFeedback}>Not now</button>
+                    <button class="claim-button" onclick={submitFeedback} disabled={isBusy}>Submit feedback</button>
+                </div>
+            </div>
+        </section>
+    </template>
+</template>
